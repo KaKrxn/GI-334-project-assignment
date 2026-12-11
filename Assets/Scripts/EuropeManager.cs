@@ -5,6 +5,7 @@ public partial class EuropeManager : MonoBehaviour
 {
     public const int EUROPE_DISTANCE = 3;
     public const int CrossesPerImmigrant = 10;
+    public const int CustomsTaxPercent = 10;
     private const int NormalStock = 500;
     public static EuropeManager instance;
     [SerializeField] private List<ShipInTransit> shipsToEurope = new List<ShipInTransit>();
@@ -155,18 +156,45 @@ public partial class EuropeManager : MonoBehaviour
         }
         UIManager.instance.SetupUnitDragInEuropePort();
     }
+    internal Town CollectingCustomHouse
+    {
+        get
+        {
+            // Towns retain their founding order in campaign saves.
+            foreach (Town town in GameManager.instance.PlayerFaction.Towns)
+                if (town != null && town.BuildingLevel(TownBuilding.CustomHouse) > 0) return town;
+            return null;
+        }
+    }
+
     public bool SellCargo(CargoDrag drag, StockSlot destination)
     {
         if (drag == null || !drag.IsDragging || !destination.InEurope || !UIManager.instance.CanUnloadCargo(drag) || drag.Cargo.ProductID != destination.ProductId) return false;
-        Cargo cargo = drag.Cargo; EUStock stock = europeStocks[cargo.ProductID]; Faction player = GameManager.instance.PlayerFaction;
-        long total = (long)player.Money + (long)cargo.Quantity * stock.BidPrice;
-        if (total > int.MaxValue || (long)stock.Quantity + cargo.Quantity > int.MaxValue) return false;
-        stock.Quantity += cargo.Quantity; player.Money = (int)total;
+        Cargo cargo = drag.Cargo;
+        int quantity = cargo.Quantity;
+        if (quantity <= 0) return false;
+
+        GameManager game = GameManager.instance;
+        Faction player = game.PlayerFaction;
+        EUStock stock = europeStocks[cargo.ProductID];
+        Town customHouse = CollectingCustomHouse;
+        long gross = (long)quantity * stock.BidPrice;
+        long tax = customHouse == null ? 0 : gross * CustomsTaxPercent / 100;
+        long net = gross - tax;
+        long total = player.Money + net;
+        if (total > int.MaxValue || (long)stock.Quantity + quantity > int.MaxValue) return false;
+        if (customHouse != null && tax > long.MaxValue - customHouse.CustomsTaxCollected) return false;
+
+        stock.Quantity += quantity;
+        player.Money = (int)total;
+        customHouse?.CollectCustomsTax(tax);
+        drag.AcceptAll();
         if (arrivingCargo.TryGetValue(drag.Ship, out var broughtFromMap) && drag.HoldId >= 0 &&
             drag.HoldId < drag.Ship.CargoList.Count && broughtFromMap.Remove(drag.Ship.CargoList[drag.HoldId]) &&
             DialogManager.instance != null) DialogManager.instance.ShowFirstExportSale();
-        UIManager.instance.SetEuropeStatus("Sold " + cargo.Quantity + " " + GameManager.instance.ProductData[cargo.ProductID].productName + ".");
-        drag.AcceptAll(); UIManager.instance.UpdateMoneyTexts();
+        string product = game.ProductData[cargo.ProductID].productName;
+        UIManager.instance.SetEuropeStatus($"Sold {quantity} {product} for {gross}g · Tax {tax}g · Received {net}g");
+        UIManager.instance.UpdateMoneyTexts();
         RefreshMarketPrice(cargo.ProductID);
         return true;
     }

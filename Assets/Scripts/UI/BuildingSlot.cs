@@ -25,8 +25,7 @@ public class BuildingSlot : MonoBehaviour, IDropHandler
                 TownBuilding.Warehouse => $"Cap. {town.StorageCapacity} / good",
                 TownBuilding.Stockade => $"Defense +{town.StockadeDefense}",
                 TownBuilding.PrintingPress => $"+{town.BuildingLevel(building)} Bell / turn",
-                TownBuilding.CustomHouse when town.BuildingLevel(building) > 1 => "+25 Trade Goods cap.",
-                TownBuilding.CustomHouse => "No tax policy",
+                TownBuilding.CustomHouse => $"Tax collected: {town.CustomsTaxCollected}g",
                 _ => "Passive"
             };
         else if (worker == null)

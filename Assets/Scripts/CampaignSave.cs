@@ -40,6 +40,7 @@ internal sealed class CampaignSave
         public int tile, crosses, bells, hammers, lastTurn, student, teacher, training;
         public int[] warehouse, workers, buildingLevels;
         public int constructionBuilding, constructionTurns;
+        public long customsTaxCollected;
     }
 
     [Serializable] public sealed class Piece

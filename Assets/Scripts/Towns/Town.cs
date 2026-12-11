@@ -28,6 +28,9 @@ public partial class Town : MonoBehaviour, IPointerClickHandler
     [SerializeField] private int bellNum;
     public int BellNum { get { return bellNum; } set { bellNum = value; } }
     [SerializeField] private int lastAccumulatedTurn = -1;
+    public long CustomsTaxCollected { get; private set; }
+
+    internal void CollectCustomsTax(long tax) => CustomsTaxCollected += tax;
 
     public void TownInit(GameManager gameMgr, Faction fact)
     {
@@ -39,6 +42,7 @@ public partial class Town : MonoBehaviour, IPointerClickHandler
         totalYieldThisTurn = new int[16];
         crossNum = bellNum = 0;
         hammers = 0;
+        CustomsTaxCollected = 0;
         InitializeConstruction();
         System.Array.Clear(buildingWorkers, 0, buildingWorkers.Length);
         lastAccumulatedTurn = -1;

@@ -18,6 +18,7 @@ public partial class UIManager
     [SerializeField] private TMP_Text europeTitle;
     [SerializeField] private TMP_Text europeStatus;
     private TMP_Text immigrationProgress;
+    private TMP_Text customsRevenue;
     [SerializeField] private NavalUnit selectedEuropeShip;
     private readonly List<GameObject> allShipToEuropeIcons = new List<GameObject>();
     private readonly List<GameObject> allShipFromEuropeIcons = new List<GameObject>();
@@ -63,6 +64,17 @@ public partial class UIManager
         string text = GameManager.instance.PlayerFaction.Money.ToString();
         if (moneyText != null) moneyText.text = text;
         if (moneyEuropeText != null) moneyEuropeText.text = text;
+        if (InEurope) RefreshCustomsRevenue();
+    }
+    private void RefreshCustomsRevenue()
+    {
+        if (customsRevenue == null)
+            customsRevenue = MenuControls.Label(europePanel.transform, "CustomsRevenue", "",
+                new Vector2(-625, 515), new Vector2(550, 44), 21, TextAlignmentOptions.Left);
+        Town customHouse = EuropeManager.instance.CollectingCustomHouse;
+        customsRevenue.text = customHouse == null
+            ? "Custom House · Active after founding a colony"
+            : $"Custom House · {EuropeManager.CustomsTaxPercent}% sales tax · {customHouse.CustomsTaxCollected}g collected";
     }
     public void SetEuropeStatus(string text) { if (europeStatus != null) europeStatus.text = text; }
     public bool CanSendShip(NavalUnit ship)

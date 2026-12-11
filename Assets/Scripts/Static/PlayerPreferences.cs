@@ -38,7 +38,31 @@ internal readonly struct PlayerPreferences
     {
         AudioListener.volume = Volume;
 #if !UNITY_EDITOR
-        Screen.fullScreen = Fullscreen;
+        ApplyDisplayMode();
 #endif
     }
+
+#if !UNITY_EDITOR
+    private void ApplyDisplayMode()
+    {
+        if (Fullscreen)
+        {
+            Screen.fullScreenMode = FullScreenMode.FullScreenWindow;
+            return;
+        }
+
+        // Keep room for the Windows title bar and frame when returning from a full-monitor resolution.
+        RectInt workArea = Screen.mainWindowDisplayInfo.workArea;
+        Resolution display = Screen.currentResolution;
+        int availableWidth = Mathf.Max(1, (workArea.width > 0 ? workArea.width : display.width) - 64);
+        int availableHeight = Mathf.Max(1, (workArea.height > 0 ? workArea.height : display.height) - 64);
+        if (!Screen.fullScreen && Screen.width <= availableWidth && Screen.height <= availableHeight) return;
+
+        const int windowWidth = 1280;
+        const int windowHeight = 720;
+        float scale = Mathf.Min(1f, Mathf.Min((float)availableWidth / windowWidth, (float)availableHeight / windowHeight));
+        Screen.SetResolution(Mathf.Max(1, Mathf.FloorToInt(windowWidth * scale)),
+            Mathf.Max(1, Mathf.FloorToInt(windowHeight * scale)), FullScreenMode.Windowed);
+    }
+#endif
 }

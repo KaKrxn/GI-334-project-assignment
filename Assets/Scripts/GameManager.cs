@@ -301,6 +301,21 @@ public partial class GameManager : MonoBehaviour
                 other.gameObject.SetActive(false);
     }
 
+    internal void RevealRemainingLandUnit(Unit departingUnit)
+    {
+        LandUnit next = null;
+        foreach (Unit unit in departingUnit.CurHex.UnitsInHex)
+        {
+            if (unit is not LandUnit land || land == departingUnit || land.IsDead || land.IsMoving ||
+                land.Faction != playerFaction || land.TransportShip != null ||
+                land.UnitStatus is UnitStatus.OnBoard or UnitStatus.Hidden or UnitStatus.WorkInField or UnitStatus.WorkInTown)
+                continue;
+            if (land.gameObject.activeSelf) return;
+            if (next == null) next = land;
+        }
+        if (next != null) next.gameObject.SetActive(true);
+    }
+
     public bool CheckIfHexIsAdjacent(Hex center, Hex target)
     {
         return center != null && target != null && HexCalculator.GetHexAround(allHexes, center).Contains(target);
@@ -457,6 +472,7 @@ public partial class GameManager : MonoBehaviour
             foreach (Unit unit in fact.Units) if (unit.IsMoving) return;
         if (UIManager.instance != null) UIManager.instance.CheckActiveUIPanel();
         if (curUnit != null) ClearToggleBorder(curUnit);
+        year++;
         if (EuropeManager.instance != null) EuropeManager.instance.UpdateShipInTransitTurn();
         playerTurn = false;
         AIManager.instance.StartAITurn();

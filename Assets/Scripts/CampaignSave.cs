@@ -17,9 +17,13 @@ internal sealed class CampaignSave
     public Piece[] units;
     public Market europe;
 
+    [Flags]
+    public enum TileFog { None = 0, Fog = 1, Dark = 2, Visible = 4 }
+
     [Serializable] public sealed class Tile
     {
-        public int type, terrainArt, forestArt, moveCost, fog, worker, yield;
+        public int type, terrainArt, forestArt, moveCost, worker, yield;
+        public TileFog fog;
         public bool forest, river, special;
         public int[] resources, occupants;
     }
@@ -66,7 +70,7 @@ internal sealed class CampaignSave
 
 internal static class CampaignStorage
 {
-    private const int Version = 1;
+    private const int Version = 2;
     private static CampaignSave pending;
     internal static string DirectoryOverride { private get; set; }
     private static string SavePath => Path.Combine(
@@ -130,7 +134,8 @@ internal static class CampaignStorage
         try
         {
             Envelope envelope = JsonUtility.FromJson<Envelope>(File.ReadAllText(path));
-            if (envelope == null || envelope.version != Version || string.IsNullOrEmpty(envelope.payload) ||
+            if (envelope == null || (envelope.version != 1 && envelope.version != Version) ||
+                string.IsNullOrEmpty(envelope.payload) ||
                 envelope.checksum != Checksum(envelope.payload)) return null;
             CampaignSave save = JsonUtility.FromJson<CampaignSave>(envelope.payload);
             if (save == null || save.nation < 0 || save.nation >= 5 ||
@@ -138,6 +143,17 @@ internal static class CampaignStorage
                 save.sides?.Length != Enum.GetValues(typeof(Nation)).Length ||
                 save.europe?.quotes?.Length != 16 || save.units == null || string.IsNullOrEmpty(save.randomState))
                 return null;
+            if (envelope.version == 1)
+            {
+                // First-version saves collapsed an unseen tile without overlays into the same value as explored fog.
+                foreach (CampaignSave.Tile tile in save.tiles)
+                    tile.fog = (int)tile.fog switch
+                    {
+                        0 => CampaignSave.TileFog.Visible,
+                        2 => CampaignSave.TileFog.Fog | CampaignSave.TileFog.Dark,
+                        _ => CampaignSave.TileFog.Fog
+                    };
+            }
             return save;
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is ArgumentException)

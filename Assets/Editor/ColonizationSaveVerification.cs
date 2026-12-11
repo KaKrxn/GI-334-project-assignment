@@ -2,6 +2,9 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
@@ -24,6 +27,16 @@ public static class ColonizationSaveVerification
     private static HexType terrain;
     private static int[] rosters;
     private static Keyboard testKeyboard;
+    private static int[] fogStates;
+    private static int initialYear;
+    private static LandUnit departingUnit, remainingUnit, hiddenWorker, waitingUnit;
+    private static Hex departureTile, arrivalTile;
+
+    [Serializable] private sealed class SaveEnvelope
+    {
+        public int version;
+        public string payload, checksum;
+    }
 
     static ColonizationSaveVerification()
     {
@@ -35,7 +48,7 @@ public static class ColonizationSaveVerification
             {
                 Application.runInBackground = true;
                 step = 0;
-                deadline = EditorApplication.timeSinceStartup + 90;
+                deadline = EditorApplication.timeSinceStartup + 120;
             }
             if (state == PlayModeStateChange.EnteredEditMode)
             {
@@ -184,7 +197,56 @@ public static class ColonizationSaveVerification
                 CheckCampaign(game, 14000);
                 Require(UIManager.instance.InEurope && UIManager.instance.SelectedEuropeShip == EuropeManager.instance.ShipsInEurope.Last() &&
                     UIManager.instance.SelectedEuropeShip.NavalUnitType == NavalUnitType.Galleon, "F5 did not preserve the European port and selected ship.");
-                File.WriteAllText(Result, "PASSED: map save, Save & Main Menu, Load Saved Game, town UI restore, corrupt-primary backup recovery and repair, plus F5 and European port restore.");
+                WriteLegacySave();
+                SceneManager.LoadScene("MainMenu");
+                step++;
+                return;
+            case 13:
+                if (SceneManager.GetActiveScene().name != "MainMenu") return;
+                Require(LoadButton().interactable, "A version-one save was not recognized.");
+                LoadButton().onClick.Invoke();
+                step++;
+                return;
+            case 14:
+                if (SceneManager.GetActiveScene().name != "Map01" || game == null || game.PlayerFaction == null) return;
+                CheckCampaign(game, 14000, legacyFog: true);
+                UIManager.instance.ToggleEuropePanel(false);
+                BeginStackedMove(game);
+                step++;
+                return;
+            case 15:
+                if (departingUnit.IsMoving) return;
+                Require(departingUnit.CurHex == arrivalTile && remainingUnit.CurHex == departureTile &&
+                    remainingUnit.gameObject.activeSelf && !waitingUnit.gameObject.activeSelf && !hiddenWorker.gameObject.activeSelf,
+                    "Departing unit changed the remaining stack after arrival.");
+                game.Endturn();
+                Require(game.Year == initialYear + 1 && !game.PlayerTurn, "End Turn did not advance the calendar once.");
+                game.Endturn();
+                Require(game.Year == initialYear + 1, "A second End Turn during AI advanced the year.");
+                step++;
+                return;
+            case 16:
+                if (!game.PlayerTurn) return;
+                Require(game.GameTurn == 8 && game.Year == initialYear + 1, "AI completion changed the year or turn twice.");
+                if (DialogManager.instance.IsOpen)
+                {
+                    DialogManager dialogs = DialogManager.instance;
+                    if (dialogs.ActiveDialog == dialogs.Dialogs[3]) dialogs.MakePeaceWithNation(true);
+                    else dialogs.AcknowledgeActive();
+                    return;
+                }
+                ClickMapButton("Save & Main Menu");
+                step++;
+                return;
+            case 17:
+                if (SceneManager.GetActiveScene().name != "MainMenu") return;
+                LoadButton().onClick.Invoke();
+                step++;
+                return;
+            case 18:
+                if (SceneManager.GetActiveScene().name != "Map01" || game == null || game.PlayerFaction == null) return;
+                Require(game.GameTurn == 8 && game.Year == initialYear + 1, "The advanced calendar was not restored.");
+                File.WriteAllText(Result, "PASSED: F5 and Main Menu round-trip, town and Europe, exact map fog, version-one save compatibility, damaged-primary recovery, year advance and reload, and stacked units after movement.");
                 Finish();
                 return;
         }
@@ -208,6 +270,12 @@ public static class ColonizationSaveVerification
         tileX = seen.X;
         tileY = seen.Y;
         terrain = seen.HexType;
+        Hex dark = game.AllHexes[25, 26];
+        dark.SeenHex();
+        dark.transform.Find("HexDark").gameObject.SetActive(true);
+        Hex darkOnly = game.AllHexes[25, 27];
+        darkOnly.transform.Find("HexDark").gameObject.SetActive(true);
+        fogStates = game.AllHexes.Cast<Hex>().Select(FogState).ToArray();
         Hex center = game.AllHexes.Cast<Hex>().First(hex => !hex.HasTown && hex.HexType != HexType.Ocean &&
             hex.HexType != HexType.Mountains && HexCalculator.GetHexAround(game.AllHexes, hex).Exists(adjacent => !adjacent.HasTown));
         townX = center.X;
@@ -235,12 +303,75 @@ public static class ColonizationSaveVerification
         rosters = game.Factions.Select(side => side.Units.Count).ToArray();
     }
 
-    private static void CheckCampaign(GameManager game, int money)
+    private static int FogState(Hex hex)
+    {
+        return (hex.transform.Find("HexFog").gameObject.activeSelf ? 1 : 0) |
+            (hex.transform.Find("HexDark").gameObject.activeSelf ? 2 : 0) | (hex.Visible ? 4 : 0);
+    }
+
+    private static void WriteLegacySave()
+    {
+        SaveEnvelope envelope = JsonUtility.FromJson<SaveEnvelope>(File.ReadAllText(PathToSave));
+        Require(envelope.version == 2, "The full fog state must be written in version two.");
+        envelope.version = 1;
+        envelope.payload = Regex.Replace(envelope.payload, "\"fog\":(\\d+)", match =>
+        {
+            int state = int.Parse(match.Groups[1].Value);
+            int legacy = (state & 2) != 0 ? 2 : (state & 4) != 0 ? 0 : 1;
+            return $"\"fog\":{legacy}";
+        });
+        using (SHA256 sha = SHA256.Create())
+            envelope.checksum = Convert.ToBase64String(sha.ComputeHash(Encoding.UTF8.GetBytes(envelope.payload)));
+        File.WriteAllText(PathToSave, JsonUtility.ToJson(envelope));
+    }
+
+    private static void BeginStackedMove(GameManager game)
+    {
+        departureTile = game.AllHexes.Cast<Hex>().First(hex => hex.HexType != HexType.Ocean &&
+            !hex.HasTown && hex.UnitsInHex.Count == 0 && HexCalculator.GetHexAround(game.AllHexes, hex).Any(candidate =>
+                candidate.HexType != HexType.Ocean && !candidate.HasTown && candidate.UnitsInHex.Count == 0 &&
+                candidate.MoveCost <= game.LandUnitData[0].movePointMax &&
+                HexCalculator.GetHexAround(game.AllHexes, candidate).All(neighbor => neighbor.UnitsInHex.Count == 0)));
+        arrivalTile = HexCalculator.GetHexAround(game.AllHexes, departureTile).First(candidate =>
+            candidate.HexType != HexType.Ocean && !candidate.HasTown && candidate.UnitsInHex.Count == 0 &&
+            candidate.MoveCost <= game.LandUnitData[0].movePointMax &&
+            HexCalculator.GetHexAround(game.AllHexes, candidate).All(neighbor => neighbor.UnitsInHex.Count == 0));
+
+        hiddenWorker = game.GenerateHiddenLandUnit(0);
+        hiddenWorker.SetupPosition(departureTile);
+        hiddenWorker.UnitStatus = UnitStatus.WorkInTown;
+        remainingUnit = game.GenerateHiddenLandUnit(0);
+        remainingUnit.SetupPosition(departureTile);
+        remainingUnit.UnitStatus = UnitStatus.None;
+        waitingUnit = game.GenerateHiddenLandUnit(0);
+        waitingUnit.SetupPosition(departureTile);
+        waitingUnit.UnitStatus = UnitStatus.ToBoard;
+        departingUnit = game.GenerateHiddenLandUnit(0);
+        departingUnit.SetupPosition(departureTile);
+        departingUnit.UnitStatus = UnitStatus.None;
+        game.SelectPlayerUnit(departingUnit);
+        initialYear = game.Year;
+
+        game.HandleMapOrder(departureTile);
+        Require(!departingUnit.IsMoving && !remainingUnit.gameObject.activeSelf,
+            "A rejected departure revealed a stacked unit.");
+        game.HandleMapOrder(arrivalTile);
+        Require(departingUnit.IsMoving && remainingUnit.gameObject.activeSelf &&
+            !waitingUnit.gameObject.activeSelf && !hiddenWorker.gameObject.activeSelf,
+            "An accepted departure did not reveal exactly the first available land unit.");
+        game.Endturn();
+        Require(game.PlayerTurn && game.Year == initialYear, "A blocked End Turn advanced the year.");
+    }
+
+    private static void CheckCampaign(GameManager game, int money, bool legacyFog = false)
     {
         Require(game.PlayerTurn && game.GameTurn == 7 && game.PlayerFaction.Nation == Nation.Spain &&
             game.PlayerFaction.Money == money && !DialogManager.instance.IsOpen, "Turn, nation, treasury, or startup state changed.");
         Require(game.Factions.Select(side => side.Units.Count).SequenceEqual(rosters) &&
             game.Factions[5].MetByPlayer && !game.Factions[5].AtPeaceWithPlayer, "Faction state or unit roster changed.");
+        int[] expectedFog = legacyFog ? fogStates.Select(state => (state & 2) != 0 ? 3 : (state & 4) != 0 ? 4 : 1).ToArray() : fogStates;
+        Require(game.AllHexes.Cast<Hex>().Select(FogState).SequenceEqual(expectedFog),
+            "The map's fog, dark overlay, or logical visibility did not survive loading.");
         Hex seen = game.AllHexes[tileX, tileY];
         Require(seen.HexType == terrain && !seen.HasForest && !seen.Visible, "Terrain or fog was regenerated.");
         var ship = game.CurUnit as NavalUnit;

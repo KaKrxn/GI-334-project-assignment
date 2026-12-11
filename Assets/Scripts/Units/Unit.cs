@@ -119,7 +119,11 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         if (!CanBeginMove(target)) return;
         targetHex = target;
         isMoving = true;
-        if (faction == gameMgr.PlayerFaction) gameMgr.LeaveSeenFogAroundUnit(this);
+        if (faction == gameMgr.PlayerFaction)
+        {
+            gameMgr.LeaveSeenFogAroundUnit(this);
+            gameMgr.RevealRemainingLandUnit(this);
+        }
     }
     public void AttackUnit(Hex target, Unit defender)
     { if (target != null && defender != null && defender.CurHex == target) gameMgr.StartCombat(this,defender); }

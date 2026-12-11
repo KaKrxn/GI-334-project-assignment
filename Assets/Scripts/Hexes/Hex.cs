@@ -185,7 +185,9 @@ public class Hex : MonoBehaviour, IPointerClickHandler
     {
         type = (int)hexType, terrainArt = Array.IndexOf(terrainSprites, terrainSprite.sprite),
         forestArt = Array.IndexOf(forestSprites, forestSprite.sprite), moveCost = moveCost,
-        fog = darkSprite.gameObject.activeSelf ? 2 : visible ? 0 : 1,
+        fog = (fogSprite.gameObject.activeSelf ? CampaignSave.TileFog.Fog : CampaignSave.TileFog.None) |
+            (darkSprite.gameObject.activeSelf ? CampaignSave.TileFog.Dark : CampaignSave.TileFog.None) |
+            (visible ? CampaignSave.TileFog.Visible : CampaignSave.TileFog.None),
         forest = hasForest, river = hasRiver, special = specialHex, resources = resourceYield,
         worker = id(labor), yield = yieldId, occupants = unitsInHex.Select(id).Where(unit => unit != 0).ToArray()
     };
@@ -203,9 +205,9 @@ public class Hex : MonoBehaviour, IPointerClickHandler
         specialHex = save.special;
         resourceYield = save.resources;
         yieldId = save.yield;
-        ToggleDark(save.fog == 2);
-        ToggleFog(save.fog != 0);
-        visible = save.fog == 0;
+        ToggleDark((save.fog & CampaignSave.TileFog.Dark) != 0);
+        ToggleFog((save.fog & CampaignSave.TileFog.Fog) != 0);
+        visible = (save.fog & CampaignSave.TileFog.Visible) != 0;
     }
 
     public void ClearForest()

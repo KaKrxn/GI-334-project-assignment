@@ -43,6 +43,7 @@ public partial class UIManager
             $"Crosses       {town.CrossNum}   (+{town.ProjectedOutput(TownBuilding.Church)}/turn)" +
             (EuropeManager.instance == null ? "\n" :
                 $"   <size=85%>Immigration: {EuropeManager.instance.ImmigrationCrosses}/{EuropeManager.CrossesPerImmigrant}</size>\n") +
-            $"Bells              {town.BellNum}   (+{town.ProjectedOutput(TownBuilding.TownHall)}/turn)";
+            $"Bells              {town.BellNum}   (+{town.ProjectedOutput(TownBuilding.TownHall)}/turn)" +
+            $"   <size=85%>Independence: {GameManager.instance.IndependenceBells}/{GameManager.IndependenceBellTarget}</size>";
     }
 }

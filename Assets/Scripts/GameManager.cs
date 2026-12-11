@@ -81,7 +81,7 @@ public partial class GameManager : MonoBehaviour
     [SerializeField] private Town curTown;
     public Town CurTown { get { return curTown; } set { curTown = value; } }
     public bool TownPanelOpen { get { return UIManager.instance != null && UIManager.instance.IsTownPanelOpen; } }
-    public bool MapInputBlocked { get { return CombatInProgress || TownPanelOpen || (UIManager.instance != null && UIManager.instance.InEurope) || (DialogManager.instance != null && DialogManager.instance.IsOpen); } }
+    public bool MapInputBlocked { get { return IndependenceScreenOpen || CombatInProgress || TownPanelOpen || (UIManager.instance != null && UIManager.instance.InEurope) || (DialogManager.instance != null && DialogManager.instance.IsOpen); } }
     [SerializeField] private int year = 1600;
     public int Year { get { return year; } }
 
@@ -126,6 +126,8 @@ public partial class GameManager : MonoBehaviour
         if (saved != null)
         {
             RestoreCampaign(saved);
+            RefreshIndependence();
+            if (declaredIndependence) independenceView.ShowVictory();
             return;
         }
         DetermineOcean();
@@ -135,6 +137,7 @@ public partial class GameManager : MonoBehaviour
         GenerateAllNativeTowns();
         GenerateAllNativeUnits();
         if (EuropeManager.instance != null) EuropeManager.instance.Initialize();
+        RefreshIndependence();
         ShowFirstKingDialogText();
     }
 
@@ -143,6 +146,12 @@ public partial class GameManager : MonoBehaviour
         if (Keyboard.current?.f5Key.wasPressedThisFrame == true)
         {
             SaveGame();
+            return;
+        }
+        if (IndependenceScreenOpen)
+        {
+            if (!declaredIndependence && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+                independenceView.CloseConfirmation();
             return;
         }
         if (CombatInProgress || (DialogManager.instance != null && DialogManager.instance.IsOpen)) return;
@@ -481,7 +490,7 @@ public partial class GameManager : MonoBehaviour
 
     public void Endturn()
     {
-        if (!playerTurn || CombatInProgress || AIManager.instance == null || (DialogManager.instance != null && DialogManager.instance.IsOpen)) return;
+        if (IndependenceScreenOpen || !playerTurn || CombatInProgress || AIManager.instance == null || (DialogManager.instance != null && DialogManager.instance.IsOpen)) return;
         foreach (Faction fact in factions)
             foreach (Unit unit in fact.Units) if (unit.IsMoving) return;
         if (UIManager.instance != null) UIManager.instance.CheckActiveUIPanel();
@@ -502,6 +511,7 @@ public partial class GameManager : MonoBehaviour
     {
         if (playerTurn || (AIManager.instance != null && AIManager.instance.IsRunning)) return;
         AccumulateStockAllTowns();
+        RefreshIndependence();
         if (EuropeManager.instance != null)
         {
             EuropeManager.instance.AdvanceEuropeanMarket();

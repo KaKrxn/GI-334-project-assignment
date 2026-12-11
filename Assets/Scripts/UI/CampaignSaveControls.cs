@@ -8,17 +8,20 @@ internal sealed class CampaignSaveControls : MonoBehaviour
     private static readonly Color Parchment = new Color32(249, 224, 173, 255);
     private GameManager game;
     private RectTransform buttons;
-    private TMP_Text status;
+    private TMP_Text status, independenceProgress;
     private float expires;
 
     internal static CampaignSaveControls Create(GameManager game)
     {
         Canvas canvas = UIManager.instance.GetComponentInParent<Canvas>();
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
-        RectTransform root = CornerBox(canvas.transform, "CampaignSaveControls", new Vector2(-24, -22), new Vector2(586, 92));
+        RectTransform root = CornerBox(canvas.transform, "CampaignSaveControls", new Vector2(-24, -22), new Vector2(864, 92));
         CampaignSaveControls controls = root.gameObject.AddComponent<CampaignSaveControls>();
         controls.game = game;
-        controls.buttons = CornerBox(root, "Actions", Vector2.zero, new Vector2(586, 44));
+        controls.buttons = CornerBox(root, "Actions", Vector2.zero, new Vector2(864, 44));
+        Button independence = controls.AddButton("Independence", 270, -594, game.ReviewIndependence);
+        controls.independenceProgress = independence.GetComponentInChildren<TMP_Text>();
+        game.CreateIndependenceView(canvas.transform, independence);
         controls.AddButton("King's Orders", 200, -386, () => DialogManager.instance?.ReviewKingQuest());
         controls.AddButton("Save Game (F5)", 170, -208, game.SaveGame);
         controls.AddButton("Save & Main Menu", 200, 0, game.SaveAndReturnToMenu);
@@ -31,6 +34,11 @@ internal sealed class CampaignSaveControls : MonoBehaviour
         return controls;
     }
 
+    internal void ShowIndependenceProgress(long bells, int target)
+    {
+        independenceProgress.text = bells >= target ? "Independence · Ready" : $"Independence · {bells}/{target} Bells";
+    }
+
     internal void ShowMessage(string message)
     {
         status.text = message;
@@ -40,12 +48,12 @@ internal sealed class CampaignSaveControls : MonoBehaviour
 
     private void LateUpdate()
     {
-        bool modal = DialogManager.instance?.IsOpen == true || game.CombatInProgress;
+        bool modal = game.IndependenceScreenOpen || DialogManager.instance?.IsOpen == true || game.CombatInProgress;
         buttons.gameObject.SetActive(!modal && game.PlayerTurn && !UIManager.instance.InEurope && !game.TownPanelOpen);
         status.transform.parent.gameObject.SetActive(!modal && Time.unscaledTime < expires);
     }
 
-    private void AddButton(string title, float width, float x, UnityEngine.Events.UnityAction action)
+    private Button AddButton(string title, float width, float x, UnityEngine.Events.UnityAction action)
     {
         RectTransform rect = CornerBox(buttons, title, new Vector2(x, 0), new Vector2(width, 44));
         Image background = rect.gameObject.AddComponent<Image>();
@@ -57,6 +65,7 @@ internal sealed class CampaignSaveControls : MonoBehaviour
         button.targetGraphic = background;
         button.onClick.AddListener(action);
         AddLabel(rect, title);
+        return button;
     }
 
     private static RectTransform CornerBox(Transform parent, string name, Vector2 position, Vector2 size)

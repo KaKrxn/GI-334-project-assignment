@@ -38,7 +38,7 @@ public partial class UIManager
     public void ToggleEuropePanel(bool show)
     {
         if (!HasEuropeConfiguration) return;
-        if (show && (GameManager.instance == null || !GameManager.instance.PlayerTurn || GameManager.instance.CombatInProgress || (DialogManager.instance != null && DialogManager.instance.IsOpen))) return;
+        if (show && (GameManager.instance == null || !GameManager.instance.PlayerTurn || GameManager.instance.IndependenceScreenOpen || GameManager.instance.CombatInProgress || (DialogManager.instance != null && DialogManager.instance.IsOpen))) return;
         CancelTradeDrags(); CancelShipDrags();
         CloseUnitMenus(); ClearEuropeUnitIcons();
         ClearEuropeIcons(); DisableCargoSet(cargoSlotsEurope); selectedEuropeShip = null;

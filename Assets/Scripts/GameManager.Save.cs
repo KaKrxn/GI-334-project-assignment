@@ -16,30 +16,39 @@ public partial class GameManager
         if (SaveCampaign()) SceneManager.LoadScene("MainMenu");
     }
 
+    private bool CampaignActionInProgress =>
+        !playerTurn || CombatInProgress || AIManager.instance?.IsRunning == true ||
+        DialogManager.instance?.HasUnresolvedNotices == true || EuropeManager.instance?.HasDepartureQuestion == true ||
+        UIManager.instance?.HasUnfinishedInteraction == true ||
+        factions.Any(side => side.Units.Any(unit => unit != null &&
+            (unit.IsMoving || unit is NavalUnit ship && ship.HasBoardingReservations)));
+
     private bool SaveCampaign()
     {
-        if (!playerTurn || CombatInProgress || AIManager.instance?.IsRunning == true ||
-            DialogManager.instance?.HasUnresolvedNotices == true || EuropeManager.instance?.HasDepartureQuestion == true ||
-            UIManager.instance?.HasUnfinishedInteraction == true ||
-            factions.Any(side => side.Units.Any(unit => unit != null &&
-                (unit.IsMoving || unit is NavalUnit ship && ship.HasBoardingReservations))))
+        if (CampaignActionInProgress || (IndependenceScreenOpen && !declaredIndependence))
         {
-            saveControls.ShowMessage("Finish the current action before saving.");
+            ShowSaveMessage("Finish the current action before saving.");
             return false;
         }
 
         try
         {
             CampaignStorage.Write(CaptureCampaign());
-            saveControls.ShowMessage($"Game saved · Turn {gameTurn}");
+            ShowSaveMessage($"Game saved · Turn {gameTurn}");
             return true;
         }
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
         {
-            saveControls.ShowMessage("Could not write the save file.");
+            ShowSaveMessage("Could not write the save file.");
             Debug.LogWarning(error.Message);
             return false;
         }
+    }
+
+    private void ShowSaveMessage(string message)
+    {
+        if (IndependenceScreenOpen) independenceView.ShowSaveMessage(message);
+        else saveControls.ShowMessage(message);
     }
 
     internal static int SaveTile(Hex tile) => tile == null ? -1 : tile.X * HEIGHT + tile.Y;
@@ -65,7 +74,7 @@ public partial class GameManager
             europeOpen = ui.InEurope, openTown = TownPanelOpen ? SaveTile(curTown.CurHex) : -1,
             selectedPortShip = Id(ui.InEurope ? ui.SelectedEuropeShip : ui.CurrentShipInPort?.NavalUnit),
             kingSugarSold = kingSugarSold, kingTobaccoSold = kingTobaccoSold, kingCottonSold = kingCottonSold,
-            kingQuestCompleted = kingQuestCompleted
+            kingQuestCompleted = kingQuestCompleted, declaredIndependence = declaredIndependence
         };
         Camera camera = Camera.main;
         save.cameraPosition = camera.transform.position;
@@ -132,6 +141,7 @@ public partial class GameManager
         kingTobaccoSold = save.kingTobaccoSold;
         kingCottonSold = save.kingCottonSold;
         kingQuestCompleted = save.kingQuestCompleted;
+        declaredIndependence = save.declaredIndependence;
         DialogManager.instance.RestoreMilestones(save);
         showingText = save.hexLabels;
 

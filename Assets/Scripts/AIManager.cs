@@ -1,7 +1,7 @@
 using System.Collections;
 using UnityEngine;
 
-public class AIManager : MonoBehaviour
+public partial class AIManager : MonoBehaviour
 {
     public static AIManager instance;
     public bool IsRunning { get; private set; }
@@ -10,20 +10,17 @@ public class AIManager : MonoBehaviour
 
     private void Awake() { instance = this; }
 
-    private void AutoMoveToHex(Unit unit)
+    private bool AttackNearbyPlayer(Unit unit, GameManager game)
     {
-        unit.ShowHideSprite(true);
-        GameManager game = GameManager.instance;
-        if (!unit.Faction.AtPeaceWithPlayer)
-            foreach (Hex neighbor in HexCalculator.GetHexAround(game.AllHexes, unit.CurHex))
-                foreach (Unit target in neighbor.UnitsInHex)
-                    if (target != null && target.Faction == game.PlayerFaction && game.CanStartCombat(unit, target))
-                    {
-                        game.StartCombat(unit, target);
-                        return;
-                    }
-        if (unit.DestinationHex != null) unit.CheckMoveToDestination();
-        else RandomMoveOneHex(unit);
+        if (unit.Faction.AtPeaceWithPlayer) return false;
+        foreach (Hex neighbor in HexCalculator.GetHexAround(game.AllHexes, unit.CurHex))
+            foreach (Unit target in neighbor.UnitsInHex)
+                if (target != null && target.Faction == game.PlayerFaction && game.CanStartCombat(unit, target))
+                {
+                    game.StartCombat(unit, target);
+                    return true;
+                }
+        return false;
     }
     public void RandomMoveOneHex(Unit unit)
     {
@@ -73,7 +70,14 @@ public class AIManager : MonoBehaviour
                 if (unit == null || unit.IsDead || unit.CurHex == null || unit.UnitStatus != UnitStatus.None) continue;
                 manager.SelectAiUnit(unit);
                 if (unit.Visible) CameraController.instance.MoveCamera(unit.CurPos);
-                AutoMoveToHex(unit);
+                unit.ShowHideSprite(true);
+                if (!AttackNearbyPlayer(unit, manager))
+                {
+                    IEnumerator expedition = SettlementAction(unit, manager);
+                    if (expedition != null) yield return expedition;
+                    else if (unit.DestinationHex != null) unit.CheckMoveToDestination();
+                    else RandomMoveOneHex(unit);
+                }
                 // Keep authority on this unit until its chained destination moves finish.
                 while (manager.CombatInProgress || (unit != null && unit.DestinationHex != null && unit.IsMoving))
                     yield return null;

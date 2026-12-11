@@ -12,6 +12,7 @@ public enum LandUnitType
 
 public class LandUnit : Unit
 {
+    internal const int PioneerWorkCost = 20;
     [SerializeField] private LandUnitType landUnitType;
     public LandUnitType LandUnitType { get { return landUnitType; } set { landUnitType = value; } }
     [SerializeField] private int toolsNum;
@@ -136,33 +137,49 @@ public class LandUnit : Unit
 
     private bool CanStartWork()
     {
-        return gameMgr != null && gameMgr.PlayerTurn && !gameMgr.MapInputBlocked && faction == gameMgr.PlayerFaction &&
-            curHex != null && !isMoving && unitStatus == UnitStatus.None;
+        if (gameMgr == null || IsDead || curHex == null || isMoving || unitStatus != UnitStatus.None) return false;
+        return faction == gameMgr.PlayerFaction
+            ? gameMgr.PlayerTurn && !gameMgr.MapInputBlocked
+            : !gameMgr.PlayerTurn && gameMgr.CurAiUnit == this;
     }
+
+    internal static bool IsSettlementTerrain(Hex tile) =>
+        tile.HexType != HexType.Ocean && tile.HexType != HexType.Mountains;
+
+    internal static bool CanClearForest(Hex tile) =>
+        tile.HasForest && IsSettlementTerrain(tile) && tile.HexType != HexType.Hills;
 
     public void ClearingLand()
     {
         if (!CanStartWork() || landUnitType != LandUnitType.HardyPioneers) return;
-        if (curHex.HexType == HexType.Ocean || curHex.HexType == HexType.Mountains ||
-            curHex.HexType == HexType.Hills || !curHex.HasForest)
+        DialogManager advisor = faction == gameMgr.PlayerFaction ? DialogManager.instance : null;
+        if (!CanClearForest(curHex))
             Debug.Log("Must be on Forest");
-        else if (toolsNum < 20) { if (DialogManager.instance != null) DialogManager.instance.ShowColonyNotEnoughToolsText(toolsNum); }
-        else { UnitStatus = UnitStatus.Clearing; toolsNum -= 20; }
+        else if (toolsNum < PioneerWorkCost)
+            advisor?.ShowColonyNotEnoughToolsText(toolsNum);
+        else
+        {
+            UnitStatus = UnitStatus.Clearing;
+            toolsNum -= PioneerWorkCost;
+        }
     }
 
     public void BuildSettlement()
     {
         if (!CanStartWork() || curHex.HasTown || landUnitType != LandUnitType.HardyPioneers) return;
-        if (curHex.HexType == HexType.Ocean || curHex.HexType == HexType.Mountains || curHex.HasForest)
-        { if (DialogManager.instance != null) DialogManager.instance.ShowColonyClearLandText(); }
-        else if (toolsNum < 20) { if (DialogManager.instance != null) DialogManager.instance.ShowColonyNotEnoughToolsText(toolsNum); }
-        else if (gameMgr.CheckIfAroundHexHasTown(curHex)) { if (DialogManager.instance != null) DialogManager.instance.ShowColonyHasOtherTownAround(); }
+        DialogManager advisor = faction == gameMgr.PlayerFaction ? DialogManager.instance : null;
+        if (!IsSettlementTerrain(curHex) || curHex.HasForest)
+            advisor?.ShowColonyClearLandText();
+        else if (toolsNum < PioneerWorkCost)
+            advisor?.ShowColonyNotEnoughToolsText(toolsNum);
+        else if (gameMgr.CheckIfAroundHexHasTown(curHex))
+            advisor?.ShowColonyHasOtherTownAround();
         else
         {
-            foreach (Unit other in faction.Units)
-                if (other != this && other.CurHex == curHex && other.UnitStatus == UnitStatus.Building) return;
+            foreach (Unit other in curHex.UnitsInHex)
+                if (other != null && other != this && other.UnitStatus == UnitStatus.Building) return;
             UnitStatus = UnitStatus.Building;
-            toolsNum -= 20;
+            toolsNum -= PioneerWorkCost;
         }
     }
 

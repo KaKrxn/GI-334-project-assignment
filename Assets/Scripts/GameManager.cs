@@ -447,11 +447,18 @@ public partial class GameManager : MonoBehaviour
 
     public void CheckUnitBuildingSettlement(Faction fact, Unit unit)
     {
-        if (unit.UnitStatus != UnitStatus.Building || unit.CurHex == null) return;
-        bool founding = !unit.CurHex.HasTown;
-        GenerateTown(fact, unit.CurHex);
+        if (unit is not LandUnit pioneer || unit.UnitStatus != UnitStatus.Building || unit.CurHex == null) return;
+        Hex site = unit.CurHex;
         unit.UnitStatus = UnitStatus.None;
-        if (founding && fact == playerFaction && unit.CurHex.Town != null && unit.CurHex.Town.Faction == fact)
+        // Another expedition may have founded a neighboring town since the order was placed.
+        if (site.HasTown || !LandUnit.IsSettlementTerrain(site) || site.HasForest || CheckIfAroundHexHasTown(site))
+        {
+            pioneer.ToolsNum += LandUnit.PioneerWorkCost;
+            return;
+        }
+
+        GenerateTown(fact, site);
+        if (fact == playerFaction)
         {
             DialogManager.instance?.ShowFirstColony();
             CheckKingQuestCompletion();

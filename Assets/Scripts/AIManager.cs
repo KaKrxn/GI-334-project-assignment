@@ -13,6 +13,15 @@ public class AIManager : MonoBehaviour
     private void AutoMoveToHex(Unit unit)
     {
         unit.ShowHideSprite(true);
+        GameManager game = GameManager.instance;
+        if (!unit.Faction.AtPeaceWithPlayer)
+            foreach (Hex neighbor in HexCalculator.GetHexAround(game.AllHexes, unit.CurHex))
+                foreach (Unit target in neighbor.UnitsInHex)
+                    if (target != null && target.Faction == game.PlayerFaction && game.CanStartCombat(unit, target))
+                    {
+                        game.StartCombat(unit, target);
+                        return;
+                    }
         if (unit.DestinationHex != null) unit.CheckMoveToDestination();
         else RandomMoveOneHex(unit);
     }
@@ -21,7 +30,23 @@ public class AIManager : MonoBehaviour
         Hex target = HexCalculator.FindHexByDir(unit.CurHex, (HexDirection)Random.Range(0, 6), GameManager.instance.AllHexes);
         if (target == null) return;
         unit.ShowHideSprite(true);
-        unit.PrepareMoveToHex(target);
+        MoveOrAttack(unit, target);
+    }
+
+    public void MoveOrAttack(Unit unit, Hex target)
+    {
+        GameManager game = GameManager.instance;
+        bool occupied = false;
+        foreach (Unit other in target.UnitsInHex)
+        {
+            if (other == null || other.IsDead || other.Faction == unit.Faction ||
+                other.UnitStatus == UnitStatus.OnBoard || other.UnitStatus == UnitStatus.Hidden) continue;
+            occupied = true;
+            if (!game.CanStartCombat(unit, other)) continue;
+            game.StartCombat(unit, other);
+            return;
+        }
+        if (!occupied) unit.PrepareMoveToHex(target);
     }
 
     public void StartAITurn()
@@ -43,16 +68,17 @@ public class AIManager : MonoBehaviour
         {
             manager.ResetAllUnits(fact);
             if (fact == manager.PlayerFaction) continue;
-            foreach (Unit unit in fact.Units)
+            foreach (Unit unit in fact.Units.ToArray())
             {
-                if (unit == null || unit.IsDead || unit.CurHex == null || unit.UnitStatus == UnitStatus.OnBoard) continue;
+                if (unit == null || unit.IsDead || unit.CurHex == null || unit.UnitStatus != UnitStatus.None) continue;
                 manager.SelectAiUnit(unit);
                 if (unit.Visible) CameraController.instance.MoveCamera(unit.CurPos);
                 AutoMoveToHex(unit);
                 // Keep authority on this unit until its chained destination moves finish.
-                if (unit.DestinationHex != null) while (unit != null && unit.IsMoving) yield return null;
+                while (manager.CombatInProgress || (unit != null && unit.DestinationHex != null && unit.IsMoving))
+                    yield return null;
                 yield return new WaitForSeconds(0.1f);
-                manager.ClearToggleBorder(unit);
+                if (unit != null && !unit.IsDead) manager.ClearToggleBorder(unit);
             }
         }
         // Keep the manual's 0.1-second stagger, but finish all animations before

@@ -34,9 +34,16 @@ public class Dialog : MonoBehaviour
     }
     public void SetPortrait(Sprite sprite) { if (charImage != null) { charImage.sprite = sprite; charImage.gameObject.SetActive(sprite != null); } }
     public void ShowNotiText(string text) { notiText.text = text; Buttons(false); }
+    public void ShowChoice(string question, string yes, string no)
+    {
+        notiText.text = question;
+        yesText.text = yes;
+        noText.text = no;
+        Buttons(true);
+    }
     public void DialogCombatResultInit(string winner, string loser)
     { ShowNotiText("<color=yellow>" + winner + "</color> defeats <color=yellow>" + loser + "</color>"); }
-    public void DialogCombatAnalysisInit(Unit attacker, Unit defender)
+    public void DialogCombatAnalysisInit(Unit attacker, Unit defender, int defenseBonus = 0)
     {
         attackerFactionImage.sprite = attacker.Faction.ShieldIcon; defenderFactionImage.sprite = defender.Faction.ShieldIcon;
         for (int i = 0; i < attackerImage.Length; i++)
@@ -45,7 +52,8 @@ public class Dialog : MonoBehaviour
             defenderImage[i].transform.parent.gameObject.SetActive(i == 0);
         }
         attackerImage[0].sprite = attacker.UnitSprite.sprite; attackerNameText[0].text = attacker.UnitName; attackerStrText[0].text = attacker.Strength.ToString();
-        defenderImage[0].sprite = defender.UnitSprite.sprite; defenderNameText[0].text = defender.UnitName; defenderStrText[0].text = defender.Strength.ToString();
+        defenderImage[0].sprite = defender.UnitSprite.sprite; defenderNameText[0].text = defender.UnitName;
+        defenderStrText[0].text = defenseBonus > 0 ? $"{defender.Strength} + {defenseBonus}" : defender.Strength.ToString();
     }
     public void DialogNativeIntroInit(Faction faction)
     {

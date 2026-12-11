@@ -158,7 +158,7 @@ public static class ColonizationWeek13Setup
         ColonizationWeek12Setup.Validate(game,ui);
         if(!ui.HasWeek13Configuration || game.NavalUnitData.Take(5).Any(d=>d.price<=0) || TrainIds.Any(i=>game.LandUnitData[i].price<=0)) throw new InvalidOperationException("Week 13 references/prices missing.");
         UnityEngine.UI.ScrollRect scroll=ui.TrainUnitPanel.GetComponentInChildren<UnityEngine.UI.ScrollRect>(true);
-        if(scroll==null || scroll.viewport==null || scroll.content==null || scroll.content.childCount!=TrainIds.Length || scroll.horizontal || scroll.verticalScrollbar==null) throw new InvalidOperationException("Train ScrollRect incomplete.");
+        if(scroll==null || scroll.viewport==null || scroll.content==null || scroll.content.childCount<TrainIds.Length || scroll.horizontal || scroll.verticalScrollbar==null) throw new InvalidOperationException("Train ScrollRect incomplete.");
         if(ui.PurchaseShipPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true).Length!=6 || ui.OrderPanel.GetComponentsInChildren<UnityEngine.UI.Button>(true).Length!=3) throw new InvalidOperationException("Purchase/order buttons incomplete.");
     }
     private static T Component<T>(GameObject obj) where T:Component { T component=obj.GetComponent<T>(); return component!=null?component:obj.AddComponent<T>(); }

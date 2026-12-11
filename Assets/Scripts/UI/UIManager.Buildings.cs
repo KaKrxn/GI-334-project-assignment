@@ -1,0 +1,35 @@
+using TMPro;
+using UnityEngine;
+
+public partial class UIManager
+{
+    [SerializeField] private BuildingSlot[] buildingSlots;
+    [SerializeField] private TMP_Text specialProduction;
+    public BuildingSlot[] BuildingSlots => buildingSlots;
+    public TMP_Text SpecialProduction => specialProduction;
+
+    private void SetupBuildingWorkers(Town town)
+    {
+        if (buildingSlots == null) return;
+        foreach (BuildingSlot slot in buildingSlots)
+        {
+            LandUnit worker = town.BuildingWorker(slot.Building);
+            if (worker == null) continue;
+            UnitDrag drag = CreateDrag(worker, slot.WorkerParent, null);
+            drag.WorkAtBuilding(slot);
+            drag.transform.localScale = BuildingSlot.WorkerScale;
+            ((RectTransform)drag.transform).anchoredPosition = Vector2.zero;
+        }
+    }
+
+    private void RefreshBuildings(Town town)
+    {
+        if (buildingSlots == null || specialProduction == null) return;
+        town.PreviewBuildingTurn();
+        foreach (BuildingSlot slot in buildingSlots) slot.Refresh(town);
+        specialProduction.text =
+            $"Hammers   {town.Hammers}   (+{town.ProjectedOutput(TownBuilding.Carpenter)}/turn)\n" +
+            $"Crosses       {town.CrossNum}   (+{town.ProjectedOutput(TownBuilding.Church)}/turn)\n" +
+            $"Bells              {town.BellNum}   (+{town.ProjectedOutput(TownBuilding.TownHall)}/turn)";
+    }
+}

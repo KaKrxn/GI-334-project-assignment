@@ -15,33 +15,77 @@ public partial class GameManager
     { return attackerStrength == defenderStrength ? Random.Range(0,2) == 0 : attackerStrength > defenderStrength; }
     public bool CanStartCombat(Unit attacker, Unit defender)
     {
-        if (!playerTurn || MapInputBlocked || DialogManager.instance == null || !DialogManager.instance.HasWeek12Configuration ||
-            !(attacker is NavalUnit attackingShip) || !(defender is NavalUnit defendingShip) || attacker.IsDead || defender.IsDead ||
-            attacker != curUnit || attacker.Faction != playerFaction || defender.Faction == playerFaction || attacker.IsMoving || defender.IsMoving ||
-            attacker.UnitStatus != UnitStatus.None || attackingShip.HasBoardingReservations || defendingShip.HasBoardingReservations ||
+        if (CombatInProgress || DialogManager.instance == null || !DialogManager.instance.HasWeek12Configuration ||
+            !IsCombatOccupant(attacker) || !IsCombatOccupant(defender) || attacker.UnitType != defender.UnitType ||
+            attacker.Faction == defender.Faction || attacker.IsMoving || defender.IsMoving ||
+            attacker.UnitStatus != UnitStatus.None ||
+            (attacker is NavalUnit attackingShip && attackingShip.HasBoardingReservations) ||
+            (defender is NavalUnit defendingShip && defendingShip.HasBoardingReservations) ||
             attacker.CurHex == null || defender.CurHex == null || !CheckIfHexIsAdjacent(attacker.CurHex,defender.CurHex) || defender.CurHex.MoveCost > attacker.MovePoint) return false;
-        return true;
+        if (attacker.Faction == playerFaction) return playerTurn && !MapInputBlocked && attacker == curUnit;
+        return !playerTurn && AIManager.instance != null && AIManager.instance.IsRunning && attacker == curAiUnit &&
+            (defender.Faction != playerFaction || !attacker.Faction.AtPeaceWithPlayer);
     }
+
+    private static bool IsCombatOccupant(Unit unit) => unit != null && !unit.IsDead && unit.Faction != null &&
+        unit.UnitStatus != UnitStatus.Hidden && unit.UnitStatus != UnitStatus.OnBoard;
+
     public void StartCombat(Unit attacker, Unit defender)
     {
         if (!CanStartCombat(attacker,defender)) return;
+        if (attacker.Faction == playerFaction && defender.Faction.AtPeaceWithPlayer)
+        {
+            DialogManager.instance.ConfirmWar(attacker, defender);
+            return;
+        }
         CombatInProgress = true; attacker.TargetUnit = defender; attacker.TargetHex = defender.CurHex;
-        bool win = AttackerWins(attacker.Strength,defender.Strength);
+        int stockade = defender is LandUnit && defender.CurHex.Town != null &&
+            defender.CurHex.Town.Faction == defender.Faction ? 1 : 0;
+        bool win = AttackerWins(attacker.Strength,defender.Strength + stockade);
         winner = win ? attacker : defender; loser = win ? defender : attacker;
-        string winningName = winner.Faction.Nation + " " + winner.UnitName, losingName = loser.Faction.Nation + " " + loser.UnitName;
-        DialogManager.instance.CombatAnalysisInit(attacker,defender);
-        StartCoroutine(ResolveCombat(attacker,winningName,losingName));
+        bool playerInvolved = attacker.Faction == playerFaction || defender.Faction == playerFaction;
+        CombatReportKind report = playerInvolved
+            ? (attacker.UnitType == UnitType.Naval ? CombatReportKind.Naval : CombatReportKind.Army)
+            : (attacker.Faction.MetByPlayer || defender.Faction.MetByPlayer ? CombatReportKind.Scout : CombatReportKind.None);
+        if (playerInvolved) DialogManager.instance.CombatAnalysisInit(attacker, defender, stockade);
+        StartCoroutine(ResolveCombat(attacker, loser, winner.Faction.Nation + " " + winner.UnitName,
+            loser.Faction.Nation + " " + loser.UnitName, report, playerInvolved));
     }
-    private IEnumerator ResolveCombat(Unit attacker,string winningName,string losingName)
+
+    public void HandleMapOrder(Hex target, Unit clickedUnit = null)
     {
-        yield return new WaitForSeconds(.5f);
-        DialogManager.instance.ToggleCombatPanel(true);
-        yield return new WaitForSeconds(3.5f);
-        DialogManager.instance.ToggleCombatPanel(false);
-        SetupDeadUnit(loser);
+        Unit attacker = curUnit;
+        if (!playerTurn || MapInputBlocked || attacker == null || target == null ||
+            !CheckIfHexIsAdjacent(attacker.CurHex, target)) return;
+
+        Unit defender = clickedUnit != null && clickedUnit.Faction != playerFaction &&
+            clickedUnit.UnitStatus != UnitStatus.OnBoard ? clickedUnit : null;
+        bool occupied = false;
+        foreach (Unit unit in target.UnitsInHex)
+        {
+            if (unit == null || unit.IsDead || unit.Faction == playerFaction || unit.UnitStatus == UnitStatus.OnBoard) continue;
+            occupied = true;
+            if (unit.UnitType != attacker.UnitType) continue;
+            if (defender == null || defender.UnitType != attacker.UnitType) defender = unit;
+        }
+        if (defender != null) StartCombat(attacker, defender);
+        else if (!occupied) attacker.PrepareMoveToHex(target);
+    }
+    private IEnumerator ResolveCombat(Unit attacker, Unit defeated, string winningName, string losingName,
+        CombatReportKind report, bool playerInvolved)
+    {
+        if (playerInvolved)
+        {
+            yield return new WaitForSeconds(.5f);
+            DialogManager.instance.BeginCombatAnalysis();
+            yield return new WaitForSeconds(3.5f);
+            DialogManager.instance.EndCombatAnalysis();
+        }
+        else yield return null;
+        SetupDeadUnit(defeated);
         if (attacker != null) { attacker.TargetHex = null; attacker.TargetUnit = null; }
         CombatInProgress = false;
-        DialogManager.instance.ShowCombatResult(winningName,losingName);
+        DialogManager.instance.ShowCombatResult(report, winningName, losingName);
     }
     public void SetupDeadUnit(Unit deadUnit)
     {
@@ -68,9 +112,21 @@ public partial class GameManager
     { if (!CombatInProgress && curUnit == null) SelectPlayerFirstUnit(); }
     public void CheckUnmetFaction(Unit unit)
     {
-        if (unit == null || unit.Faction != playerFaction || unit.CurHex == null || DialogManager.instance == null) return;
-        Faction faction = HexCalculator.CheckNeverMetFaction(allHexes,unit);
-        if (faction != null) DialogManager.instance.RequestForeignFaction(faction);
+        if (!IsCombatOccupant(unit) || unit.CurHex == null || DialogManager.instance == null) return;
+        bool isPlayer = unit.Faction == playerFaction;
+        if (!isPlayer && unit.Faction.MetByPlayer) return;
+        foreach (Hex neighbor in HexCalculator.GetHexAround(allHexes, unit.CurHex))
+            foreach (Unit other in neighbor.UnitsInHex)
+            {
+                if (!IsCombatOccupant(other)) continue;
+                if (isPlayer && other.Faction != playerFaction && !other.Faction.MetByPlayer)
+                    DialogManager.instance.RequestForeignFaction(other.Faction);
+                else if (!isPlayer && other.Faction == playerFaction)
+                {
+                    DialogManager.instance.RequestForeignFaction(unit.Faction);
+                    return;
+                }
+            }
     }
     public void ShowFirstKingDialogText() { if (DialogManager.instance != null) DialogManager.instance.ShowFirstKingQuestDialogText(); }
     public bool CheckIfAroundHexHasTown(Hex hex) { return HexCalculator.CheckIfHexAroundHasTown(allHexes,hex); }

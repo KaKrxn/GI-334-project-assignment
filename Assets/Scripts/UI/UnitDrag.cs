@@ -10,6 +10,7 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
     public Transform IconParent { get { return iconParent; } set { iconParent = value; } }
     [SerializeField] private TerrainSlot terrainSlot;
     public TerrainSlot TerrainSlot { get { return terrainSlot; } }
+    private BuildingSlot buildingSlot;
     public bool IsDragging { get; private set; }
     [SerializeField] private UnityEngine.UI.Image statusIcon;
     public UnityEngine.UI.Image StatusIcon { get { return statusIcon; } }
@@ -34,6 +35,7 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         iconParent = transform.parent;
         IsDragging = true;
         transform.SetParent(UIManager.instance.transform, true);
+        transform.localScale = Vector3.one;
         transform.SetAsLastSibling();
         unitImage.raycastTarget = false;
     }
@@ -49,11 +51,12 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         if (!IsDragging) return;
         IsDragging = false;
         transform.SetParent(iconParent, false);
+        transform.localScale = buildingSlot != null ? BuildingSlot.WorkerScale : Vector3.one;
         ((RectTransform)transform).anchoredPosition = Vector2.zero;
         unitImage.raycastTarget = true;
     }
 
-    public void QuitOldTerrainSlot()
+    public void LeaveWorkSlot()
     {
         if (terrainSlot != null && terrainSlot.Hex != null && terrainSlot.Hex.Labor == landUnit)
         {
@@ -61,9 +64,13 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
             terrainSlot.Hex.YieldID = -1;
         }
         terrainSlot = null;
+        if (buildingSlot != null && GameManager.instance.CurTown != null)
+            GameManager.instance.CurTown.ClearBuildingWorker(buildingSlot.Building, landUnit);
+        buildingSlot = null;
         if (UIManager.instance != null) UIManager.instance.RefreshTownYield();
     }
     public void WorkAtNewTerrainSlot(TerrainSlot slot) { terrainSlot = slot; }
+    public void WorkAtBuilding(BuildingSlot slot) { buildingSlot = slot; }
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.button == PointerEventData.InputButton.Right && terrainSlot != null && UIManager.instance != null && UIManager.instance.CanAssign(this))

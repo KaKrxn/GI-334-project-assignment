@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class DialogManager : MonoBehaviour
+public enum CombatReportKind { None, Naval, Army, Scout }
+
+public partial class DialogManager : MonoBehaviour
 {
     public static DialogManager instance;
     [SerializeField] private Dialog navalDialog;
@@ -14,9 +16,13 @@ public class DialogManager : MonoBehaviour
     private readonly Queue<Action> pending = new Queue<Action>();
     private readonly HashSet<Faction> queuedFactions = new HashSet<Faction>();
     private Dialog activeDialog;
+    private Dialog combatReport;
+    private bool resumeAiNotice;
     private bool europeQuestion;
+    private int lastClosedFrame = -1;
     public bool HasWeek12Configuration { get { return dialogs != null && dialogs.Length == 10 && dialogs[9] != null; } }
     public bool IsOpen { get { return activeDialog != null && activeDialog.gameObject.activeSelf; } }
+    public bool ConsumesEscape => IsOpen || Time.frameCount == lastClosedFrame;
     public bool IsAIMoveOpen { get { return HasWeek12Configuration && activeDialog == dialogs[1] && IsOpen; } }
     public bool IsEuropeQuestion { get { return europeQuestion && activeDialog == navalDialog && IsOpen; } }
     public Dialog ActiveDialog { get { return activeDialog; } }
@@ -34,27 +40,65 @@ public class DialogManager : MonoBehaviour
         Pump();
     }
     private void Pump()
-    { if (!IsOpen && pending.Count > 0 && GameManager.instance.PlayerTurn && !GameManager.instance.CombatInProgress) pending.Dequeue()(); }
+    { if (!IsOpen && pending.Count > 0 && GameManager.instance != null && GameManager.instance.PlayerTurn && !GameManager.instance.CombatInProgress) pending.Dequeue()(); }
     private void Queue(Action action) { pending.Enqueue(action); Pump(); }
-    private void Show(Dialog dialog)
+    private void Show(Dialog dialog, bool preserveEurope = false)
     {
-        UIManager.instance.CheckActiveUIPanel(); activeDialog = dialog;
+        if (!preserveEurope) UIManager.instance.CheckActiveUIPanel();
+        activeDialog = dialog;
         modalBlock.SetActive(true); modalBlock.transform.SetAsLastSibling(); dialog.transform.parent.SetAsLastSibling();
         dialog.gameObject.SetActive(true); dialog.transform.SetAsLastSibling();
     }
     private void Close()
-    { if (activeDialog != null) activeDialog.gameObject.SetActive(false); activeDialog = null; modalBlock.SetActive(false); europeQuestion = false; }
+    {
+        if (activeDialog != null)
+        {
+            activeDialog.gameObject.SetActive(false);
+            lastClosedFrame = Time.frameCount;
+        }
+        activeDialog = null;
+        combatReport = null;
+        modalBlock.SetActive(false);
+        europeQuestion = false;
+    }
     public void GoToEuropeQuestion()
     { Queue(() => { navalDialog.DialogGoToEuropeInit(toEuropeData); europeQuestion = true; Show(navalDialog); }); }
     public void YesGoToEurope() { if (!IsEuropeQuestion) return; Close(); EuropeManager.instance.AllowToGoToEurope(); }
     public void NoGoToEurope() { if (!IsEuropeQuestion) return; Close(); EuropeManager.instance.DeclineGoToEurope(); }
     public void ToggleNavalDialog(bool show)
     { if (show) Show(navalDialog); else if (activeDialog == navalDialog) { if (IsEuropeQuestion) NoGoToEurope(); else { Close(); GameManager.instance.CompleteCombatPresentation(); } } }
-    public void CombatAnalysisInit(Unit attacker, Unit defender) { dialogs[9].DialogCombatAnalysisInit(attacker,defender); }
+    public void CombatAnalysisInit(Unit attacker, Unit defender, int defenseBonus = 0)
+    { dialogs[9].DialogCombatAnalysisInit(attacker, defender, defenseBonus); }
     public void ToggleCombatPanel(bool show)
     { if (show) Show(dialogs[9]); else if (activeDialog == dialogs[9]) Close(); }
-    public void ShowCombatResult(string winner, string loser)
-    { if (IsOpen) Close(); navalDialog.DialogCombatResultInit(winner,loser); Show(navalDialog); }
+    public void BeginCombatAnalysis()
+    {
+        resumeAiNotice = IsAIMoveOpen;
+        if (resumeAiNotice) Close();
+        ToggleCombatPanel(true);
+    }
+    public void EndCombatAnalysis()
+    {
+        ToggleCombatPanel(false);
+        if (resumeAiNotice && AIManager.instance != null && AIManager.instance.IsRunning)
+            ToggleAiMoveDialog(true);
+        resumeAiNotice = false;
+    }
+    public void ShowCombatResult(CombatReportKind kind, string winner, string loser)
+    {
+        if (kind == CombatReportKind.None) return;
+        Dialog dialog = kind == CombatReportKind.Naval ? navalDialog : dialogs[kind == CombatReportKind.Army ? 2 : 4];
+        void Present()
+        {
+            dialog.DialogCombatResultInit(winner, loser);
+            Show(dialog);
+            combatReport = dialog;
+        }
+        // Reports caused by the AI wait for the player turn. Player attacks keep immediate feedback.
+        if (GameManager.instance.PlayerTurn && !IsOpen) Present();
+        else Queue(Present);
+    }
+    public void PresentTurnNotices() => Pump();
     public void ToggleAiMoveDialog(bool show)
     {
         if (!HasWeek12Configuration) return;
@@ -81,7 +125,7 @@ public class DialogManager : MonoBehaviour
     public void ShowFirstKingQuestDialogText()
     {
         if (!HasWeek12Configuration) return;
-        Queue(() => { dialogs[5].SetPortrait(GameManager.instance.PlayerFaction.LeaderSprite); dialogs[5].ShowNotiText("Establish few colonies and sell these raw materials to our market: <color=yellow>Sugar</color>, <color=yellow>Tobacco</color> and <color=yellow>Cotton</color>."); Show(dialogs[5]); });
+        Queue(() => { dialogs[5].ShowNotiText("Establish few colonies and sell these raw materials to our market: <color=yellow>Sugar</color>, <color=yellow>Tobacco</color> and <color=yellow>Cotton</color>."); Show(dialogs[5]); });
     }
     public void ToggleKingDialog(bool show) { if (show) ShowFirstKingQuestDialogText(); else if (HasWeek12Configuration && activeDialog == dialogs[5]) Close(); }
     private void Colony(string text) { if (HasWeek12Configuration) Queue(() => { dialogs[6].ShowNotiText(text); Show(dialogs[6]); }); }
@@ -92,7 +136,14 @@ public class DialogManager : MonoBehaviour
     public void AcknowledgeActive()
     {
         if (!IsOpen || activeDialog.OkayButton == null || !activeDialog.OkayButton.gameObject.activeSelf) return;
-        if (activeDialog == navalDialog) ToggleNavalDialog(false);
+        if (activeDialog == combatReport)
+        {
+            Close();
+            GameManager.instance.CompleteCombatPresentation();
+        }
+        else if (activeDialog == newLandPanel || activeDialog == landFirstTimePanel) ContinueExplorationEvent();
+        else if (HasWeek12Configuration && activeDialog == dialogs[2] && warDefender != null) AttackAfterDeclaration();
+        else if (activeDialog == navalDialog) ToggleNavalDialog(false);
         else if (HasWeek12Configuration && activeDialog == dialogs[3]) ToggleForeignDialog(false);
         else Close();
     }

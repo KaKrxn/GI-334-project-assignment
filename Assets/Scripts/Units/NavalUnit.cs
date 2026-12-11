@@ -84,7 +84,11 @@ public class NavalUnit : Unit
         }
         base.StayOnHex(hex);
         if (faction == gameMgr.PlayerFaction && UIManager.instance != null) UIManager.instance.CheckShipArriveWithPassenger(hex);
-        if (faction == gameMgr.PlayerFaction) gameMgr.CheckUnmetFaction(this);
+        if (faction == gameMgr.PlayerFaction)
+        {
+            gameMgr.CheckFirstCoastDiscovery(hex);
+        }
+        gameMgr.CheckUnmetFaction(this);
         if (faction == gameMgr.PlayerFaction && hex.X == GameManager.WIDTH - 1 && EuropeManager.instance != null) EuropeManager.instance.QuestionGoToEurope(this);
         if (faction != gameMgr.PlayerFaction && destinationHex != null) CheckMoveToDestination();
     }

@@ -34,6 +34,8 @@ public class StockDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDra
         if (cargo != null) cargo.Quantity = 0;
         if (iconParent != null) { transform.SetParent(iconParent, false); ((RectTransform)transform).anchoredPosition = startPosition; }
         if (image != null) image.raycastTarget = true;
+        if (stockSlot != null && !stockSlot.InEurope && UIManager.instance != null &&
+            UIManager.instance.IsTownPanelOpen) UIManager.instance.RefreshTownYield();
     }
     private void OnDisable() { CancelDrag(); }
     private void OnDestroy() { CancelDrag(); }

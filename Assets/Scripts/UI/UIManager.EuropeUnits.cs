@@ -104,6 +104,7 @@ public partial class UIManager
         {
             List<Unit> units = GameManager.instance.CurTown.CurHex.UnitsInHex; if (units.Remove(curLandUnit)) units.Insert(0,curLandUnit);
             DestroyOldUnitDrag(); SetupUnitDragOutsideTown(GameManager.instance.CurTown.CurHex); SetupUnitDragWorkingInTerrain();
+            SetupBuildingWorkers(GameManager.instance.CurTown);
         }
         CloseUnitMenus();
     }

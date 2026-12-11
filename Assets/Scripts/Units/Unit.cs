@@ -24,7 +24,9 @@ public class Unit : MonoBehaviour, IPointerClickHandler
     {
         if (gameMgr == null || isMoving || IsDead || curHex == null || destinationHex == null) return;
         Hex next = HexCalculator.FindNextHexToGo(this, curHex, destinationHex, gameMgr.AllHexes);
-        if (next != null) PrepareMoveToHex(next);
+        if (next == null) return;
+        if (faction != gameMgr.PlayerFaction && AIManager.instance != null) AIManager.instance.MoveOrAttack(this, next);
+        else PrepareMoveToHex(next);
     }
     public void ChangeStatusIcon()
     {
@@ -108,14 +110,8 @@ public class Unit : MonoBehaviour, IPointerClickHandler
     {
         if (eventData.button == PointerEventData.InputButton.Left && faction == gameMgr.PlayerFaction)
             gameMgr.SelectPlayerUnit(this);
-        else if (eventData.button == PointerEventData.InputButton.Right && curHex != null &&
-            gameMgr.PlayerTurn && !gameMgr.MapInputBlocked && gameMgr.CurUnit != null &&
-            gameMgr.CheckIfHexIsAdjacent(gameMgr.CurUnit.CurHex, curHex))
-        {
-            if (faction == gameMgr.PlayerFaction) gameMgr.CurUnit.PrepareMoveToHex(curHex);
-            else if (gameMgr.CurUnit is NavalUnit && this is NavalUnit) gameMgr.CurUnit.AttackUnit(curHex,this);
-            else Debug.Log($"{gameMgr.CurUnit.UnitName} Attacks {unitName}");
-        }
+        else if (eventData.button == PointerEventData.InputButton.Right)
+            gameMgr.HandleMapOrder(curHex, this);
     }
 
     public virtual void PrepareMoveToHex(Hex target)

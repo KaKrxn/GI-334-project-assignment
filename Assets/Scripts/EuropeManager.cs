@@ -1,9 +1,10 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-public class EuropeManager : MonoBehaviour
+public partial class EuropeManager : MonoBehaviour
 {
     public const int EUROPE_DISTANCE = 3;
+    private const int NormalStock = 500;
     public static EuropeManager instance;
     [SerializeField] private List<ShipInTransit> shipsToEurope = new List<ShipInTransit>();
     [SerializeField] private List<ShipInTransit> shipsFromEurope = new List<ShipInTransit>();
@@ -13,6 +14,7 @@ public class EuropeManager : MonoBehaviour
     [SerializeField] private List<LandUnit> landUnitsInEurope = new List<LandUnit>();
     public List<LandUnit> LandUnitsInEurope { get { return landUnitsInEurope; } }
     private readonly Queue<NavalUnit> questions = new Queue<NavalUnit>();
+    private readonly Dictionary<NavalUnit, HashSet<Cargo>> arrivingCargo = new Dictionary<NavalUnit, HashSet<Cargo>>();
     private int lastTransitTurn = -1;
     public List<ShipInTransit> ShipsToEurope { get { return shipsToEurope; } }
     public List<ShipInTransit> ShipsFromEurope { get { return shipsFromEurope; } }
@@ -24,8 +26,9 @@ public class EuropeManager : MonoBehaviour
     public void Initialize()
     {
         shipsToEurope.Clear(); shipsFromEurope.Clear(); shipsInEurope.Clear(); landUnitsInEurope.Clear(); questions.Clear(); curShip = null; lastTransitTurn = -1;
+        arrivingCargo.Clear();
         europeStocks = new EUStock[16];
-        for (int i = 0; i < 16; i++) europeStocks[i] = new EUStock(i, GameManager.instance.ProductData[i].startBid, GameManager.instance.ProductData[i].startAsk, 500);
+        for (int i = 0; i < 16; i++) europeStocks[i] = new EUStock(i, GameManager.instance.ProductData[i].startBid, GameManager.instance.ProductData[i].startAsk, NormalStock);
     }
     private bool IsAway(NavalUnit ship)
     {
@@ -82,6 +85,7 @@ public class EuropeManager : MonoBehaviour
         if (UIManager.instance == null || !UIManager.instance.CanSendShip(ship)) return;
         UIManager.instance.CancelTradeDrags();
         CheckIfPassengerInEuropeReadyToBoardShip(ship);
+        arrivingCargo.Remove(ship);
         shipsInEurope.Remove(ship); shipsFromEurope.Add(new ShipInTransit(ship, EUROPE_DISTANCE));
         UIManager.instance.RefreshEuropeShips();
     }
@@ -97,6 +101,10 @@ public class EuropeManager : MonoBehaviour
             if (trip.Ship != null && !shipsInEurope.Contains(trip.Ship))
             {
                 shipsInEurope.Add(trip.Ship);
+                var carriedGoods = new HashSet<Cargo>();
+                foreach (Cargo cargo in trip.Ship.CargoList)
+                    if (cargo != null && cargo.Quantity > 0) carriedGoods.Add(cargo);
+                arrivingCargo[trip.Ship] = carriedGoods;
                 foreach (LandUnit passenger in trip.Ship.Passengers)
                 {
                     passenger.TransportShip = null; passenger.UnitStatus = UnitStatus.None;
@@ -150,8 +158,69 @@ public class EuropeManager : MonoBehaviour
         long total = (long)player.Money + (long)cargo.Quantity * stock.BidPrice;
         if (total > int.MaxValue || (long)stock.Quantity + cargo.Quantity > int.MaxValue) return false;
         stock.Quantity += cargo.Quantity; player.Money = (int)total;
+        if (arrivingCargo.TryGetValue(drag.Ship, out var broughtFromMap) && drag.HoldId >= 0 &&
+            drag.HoldId < drag.Ship.CargoList.Count && broughtFromMap.Remove(drag.Ship.CargoList[drag.HoldId]) &&
+            DialogManager.instance != null) DialogManager.instance.ShowFirstExportSale();
         UIManager.instance.SetEuropeStatus("Sold " + cargo.Quantity + " " + GameManager.instance.ProductData[cargo.ProductID].productName + ".");
-        drag.AcceptAll(); UIManager.instance.UpdateMoneyTexts(); return true;
+        drag.AcceptAll(); UIManager.instance.UpdateMoneyTexts();
+        RefreshMarketPrice(cargo.ProductID);
+        return true;
+    }
+
+    private string RepriceStock(int id)
+    {
+        EUStock stock = europeStocks[id];
+        if (!stock.RepriceForStock(NormalStock)) return null;
+        string product = GameManager.instance.ProductData[id].productName;
+        return $"{product}: {stock.BidPrice}/{stock.AskPrice}";
+    }
+
+    public void RefreshMarketPrice(int id)
+    {
+        string change = RepriceStock(id);
+        if (change == null) return;
+        if (UIManager.instance != null) UIManager.instance.RefreshEuropeStocks();
+        if (DialogManager.instance != null) DialogManager.instance.ShowMarketReport("New European market price (Bid/Ask)\n" + change);
+    }
+
+    public void AdvanceEuropeanMarket()
+    {
+        var changes = new List<string>();
+        for (int id = 0; id < europeStocks.Length; id++)
+        {
+            europeStocks[id].Quantity -= Random.Range(1, 26);
+            string change = RepriceStock(id);
+            if (change != null) changes.Add(change);
+        }
+        if (changes.Count == 0) return;
+        if (UIManager.instance != null) UIManager.instance.RefreshEuropeStocks();
+        if (DialogManager.instance != null)
+            for (int start = 0; start < changes.Count; start += 5)
+                DialogManager.instance.ShowMarketReport("New European market prices (Bid/Ask)\n" +
+                    string.Join("\n", changes.GetRange(start, Mathf.Min(5, changes.Count - start))));
+    }
+
+    public void RollImmigration()
+    {
+        if (Random.value < .10f) AddImmigrant();
+    }
+
+    public LandUnit AddImmigrant()
+    {
+        GameManager game = GameManager.instance;
+        var candidates = new List<int>();
+        for (int id = 0; id < game.LandUnitData.Length; id++)
+        {
+            LandUnitData data = game.LandUnitData[id];
+            if (data != null && data.landUnitType != LandUnitType.PlainIndians &&
+                data.landUnitType != LandUnitType.TropicalIndians) candidates.Add(id);
+        }
+        int unitId = candidates.Count == 0 ? 0 : candidates[Random.Range(0, candidates.Count)];
+        LandUnit unit = game.GenerateHiddenLandUnit(unitId);
+        landUnitsInEurope.Add(unit);
+        if (UIManager.instance != null && UIManager.instance.InEurope) UIManager.instance.SetupUnitDragInEuropePort();
+        if (DialogManager.instance != null) DialogManager.instance.ShowImmigrantArrival(unit.UnitName);
+        return unit;
     }
     public void UpdateEuropePrice(int id, int increment)
     {

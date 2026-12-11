@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class Town : MonoBehaviour, IPointerClickHandler
+public partial class Town : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] protected Faction faction;
     public Faction Faction { get { return faction; } }
@@ -38,6 +38,8 @@ public class Town : MonoBehaviour, IPointerClickHandler
         warehouse = new int[16];
         totalYieldThisTurn = new int[16];
         crossNum = bellNum = 0;
+        hammers = 0;
+        System.Array.Clear(buildingWorkers, 0, buildingWorkers.Length);
         lastAccumulatedTurn = -1;
     }
 
@@ -63,7 +65,7 @@ public class Town : MonoBehaviour, IPointerClickHandler
         RecalculateYield();
         if (warehouse == null) warehouse = new int[16];
         else if (warehouse.Length != 16) System.Array.Resize(ref warehouse, 16);
-        for (int i = 0; i < 16; i++) warehouse[i] += totalYieldThisTurn[i];
+        CompleteBuildingTurn();
         lastAccumulatedTurn = gameManager.GameTurn;
     }
 

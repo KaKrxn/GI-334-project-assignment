@@ -7,8 +7,9 @@ public class OutsideSlot : MonoBehaviour, IDropHandler
     {
         UnitDrag drag = eventData.pointerDrag != null ? eventData.pointerDrag.GetComponent<UnitDrag>() : null;
         if (drag == null || !drag.IsDragging || UIManager.instance == null || !UIManager.instance.CanAssign(drag)) return;
-        drag.QuitOldTerrainSlot();
+        drag.LeaveWorkSlot();
         drag.IconParent = transform;
         drag.LandUnit.UnitStatus = UnitStatus.None;
+        UIManager.instance.RefreshTownYield();
     }
 }

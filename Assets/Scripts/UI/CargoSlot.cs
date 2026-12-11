@@ -19,7 +19,14 @@ public class CargoSlot : MonoBehaviour, IDropHandler
         if (!isActiveAndEnabled || drag == null || !drag.IsDragging || ui == null || !ui.CanLoadStock(drag.StockSlot) ||
             ship == null || ship.IsMoving || drag.StockSlot.InEurope != inEurope || !ui.IsSelectedCargoShip(ship, inEurope) ||
             ship.Faction != GameManager.instance.PlayerFaction || (!inEurope && ship.CurHex != drag.StockSlot.Town.CurHex)) return;
-        if (inEurope) drag.Cargo.Quantity -= EuropeManager.instance.BuyCargo(ship, holdId, drag.Cargo);
+        if (inEurope)
+        {
+            int productId = drag.Cargo.ProductID;
+            int accepted = EuropeManager.instance.BuyCargo(ship, holdId, drag.Cargo);
+            drag.Cargo.Quantity -= accepted;
+            drag.CancelDrag();
+            if (accepted > 0) EuropeManager.instance.RefreshMarketPrice(productId);
+        }
         else drag.Cargo.Quantity = ship.AddCargo(holdId, drag.Cargo);
         ui.UpdateCargoSlots(ship);
     }

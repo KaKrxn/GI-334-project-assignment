@@ -64,9 +64,13 @@ public class StockSlot : MonoBehaviour, IDropHandler
         if (inEurope) { if (!EuropeManager.instance.SellCargo(drag, this)) return; }
         else
         {
-            if ((long)Quantity + drag.Cargo.Quantity > int.MaxValue || drag.Ship.CurHex != town.CurHex) return;
-            UpdateQuantityStock(drag.Cargo.Quantity); drag.AcceptAll();
+            if (drag.Ship.CurHex != town.CurHex) return;
+            int accepted = Mathf.Min(drag.Cargo.Quantity, town.RoomForProduct(productId));
+            if (accepted <= 0) return;
+            UpdateQuantityStock(accepted);
+            drag.Cargo.Quantity -= accepted;
         }
         NavalUnit owner = drag.Ship; drag.CancelDrag(); ui.UpdateCargoSlots(owner);
+        if (!inEurope) ui.RefreshTownYield();
     }
 }

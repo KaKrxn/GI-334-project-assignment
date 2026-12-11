@@ -53,7 +53,7 @@ public class TerrainSlot : MonoBehaviour, IDropHandler
         UnitDrag drag = eventData.pointerDrag != null ? eventData.pointerDrag.GetComponent<UnitDrag>() : null;
         if (centerHex || hex == null || hex.HasTown || hex.Labor != null || drag == null || !drag.IsDragging ||
             UIManager.instance == null || !UIManager.instance.CanAssign(drag)) return;
-        drag.QuitOldTerrainSlot();
+        drag.LeaveWorkSlot();
         drag.WorkAtNewTerrainSlot(this);
         drag.IconParent = laborParent;
         drag.LandUnit.UnitStatus = UnitStatus.WorkInField;

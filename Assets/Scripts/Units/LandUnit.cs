@@ -4,7 +4,10 @@ using UnityEngine.InputSystem;
 public enum LandUnitType
 {
     FreeColonists, VeteranSoldiers, HardyPioneers, PlainIndians, TropicalIndians,
-    SeasonedScouts, Farmers, Fishermen, Lumberjacks, Carpenters, OreMiners, Blacksmiths
+    SeasonedScouts, Farmers, Fishermen, Lumberjacks, Carpenters, OreMiners, Blacksmiths,
+    SugarPlanters, TobaccoPlanters, CottonPlanters, FurTrappers, SilverMiners, Ranchers,
+    RumDistillers, Tobacconists, CottonWeavers, FurTraders, Missionaries, FirebrandPreachers,
+    Statesmen, Gunsmiths, PettyCriminals
 }
 
 public class LandUnit : Unit
@@ -26,6 +29,17 @@ public class LandUnit : Unit
     [SerializeField] private NavalUnit transportShip;
     public NavalUnit TransportShip { get { return transportShip; } set { transportShip = value; } }
     private NavalUnit boardingShip;
+
+    public void LearnProfession(LandUnitData data)
+    {
+        landUnitType = data.landUnitType;
+        unitName = data.unitName;
+        unitSprite.sprite = data.unitIcon;
+        strength = data.strength;
+        movePointMax = data.movePointMax;
+        movePoint = Mathf.Min(movePoint, movePointMax);
+        visualRange = data.visualRange;
+    }
 
     public void UnitInit(GameManager manager, Faction fact, LandUnitData data)
     {
@@ -96,6 +110,7 @@ public class LandUnit : Unit
 
     protected override void StayOnHex(Hex hex)
     {
+        bool landed = CurHex != null && CurHex.HexType == HexType.Ocean && hex.HexType != HexType.Ocean;
         base.StayOnHex(hex);
         if (boardingShip != null)
         {
@@ -103,7 +118,11 @@ public class LandUnit : Unit
             boardingShip.ReleaseBoarding(this);
             boardingShip = null;
         }
-        if (faction == gameMgr.PlayerFaction) gameMgr.CheckUnmetFaction(this);
+        if (faction == gameMgr.PlayerFaction)
+        {
+            if (landed) gameMgr.CheckFirstLandfall();
+        }
+        gameMgr.CheckUnmetFaction(this);
         if (faction != gameMgr.PlayerFaction && destinationHex != null) CheckMoveToDestination();
     }
 

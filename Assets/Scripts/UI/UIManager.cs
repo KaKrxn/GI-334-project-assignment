@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -59,6 +60,7 @@ public partial class UIManager : MonoBehaviour
     private void OnDestroy() { if (instance == this) instance = null; }
     private void Update()
     {
+        if (DialogManager.instance != null && DialogManager.instance.ConsumesEscape) return;
         if (UnitMenuOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { CloseUnitMenus(); return; }
         if (InEurope && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { ToggleEuropePanel(false); return; }
         if (IsTownPanelOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
@@ -68,6 +70,12 @@ public partial class UIManager : MonoBehaviour
         }
     }
 
+    internal bool HasUnfinishedInteraction => UnitMenuOpen || IsProfessionPanelOpen ||
+        GetComponentsInChildren<UnitDrag>().Any(drag => drag.IsDragging) ||
+        GetComponentsInChildren<StockDrag>().Any(drag => drag.IsDragging) ||
+        GetComponentsInChildren<CargoDrag>().Any(drag => drag.IsDragging) ||
+        GetComponentsInChildren<ShipDrag>().Any(drag => drag.IsDragging);
+
     public bool CanAssign(UnitDrag drag)
     {
         GameManager manager = GameManager.instance;
@@ -75,7 +83,7 @@ public partial class UIManager : MonoBehaviour
         return IsTownPanelOpen && !UnitMenuOpen && !IsProfessionPanelOpen && manager != null && manager.PlayerTurn && manager.CurTown != null &&
             manager.CurTown.Faction == manager.PlayerFaction && unit != null && unit.Faction == manager.PlayerFaction &&
             unit.CurHex == manager.CurTown.CurHex && !unit.IsMoving &&
-            (unit.UnitStatus == UnitStatus.None || unit.UnitStatus == UnitStatus.WorkInField);
+            (unit.UnitStatus == UnitStatus.None || unit.UnitStatus == UnitStatus.WorkInField || unit.UnitStatus == UnitStatus.WorkInTown);
     }
 
     public void SetupHexSlots(Hex centerHex, Hex[] aroundHexes)
@@ -107,17 +115,19 @@ public partial class UIManager : MonoBehaviour
                 land.CurHex == centerSlot.Hex && land.UnitStatus == UnitStatus.WorkInField)
                 CreateDrag(land, slot.LaborParent, slot);
     }
-    private void CreateDrag(LandUnit unit, Transform parent, TerrainSlot slot)
+    private UnitDrag CreateDrag(LandUnit unit, Transform parent, TerrainSlot slot)
     {
         GameObject obj = Instantiate(unitDragPrefab, parent);
         allUnitDrags.Add(obj);
         UnitDrag drag = obj.GetComponent<UnitDrag>();
         drag.UnitInit(unit);
         drag.WorkAtNewTerrainSlot(slot);
+        return drag;
     }
-    public void SetupCurrentTown(Hex centerHex, Hex[] aroundHexes)
+    public void SetupCurrentTown(Hex centerHex, Hex[] aroundHexes, bool boardWaitingUnits = true)
     {
-        CloseUnitMenus(); CheckShipArriveWithPassenger(centerHex);
+        CloseUnitMenus();
+        if (boardWaitingUnits) CheckShipArriveWithPassenger(centerHex);
         if (InEurope) ToggleEuropePanel(false);
         CancelTradeDrags();
         DestroyAllShipIcons();
@@ -128,6 +138,7 @@ public partial class UIManager : MonoBehaviour
         SetupHexSlots(centerHex, aroundHexes);
         SetupUnitDragOutsideTown(centerHex);
         SetupUnitDragWorkingInTerrain();
+        SetupBuildingWorkers(GameManager.instance.CurTown);
         townTitle.text = GameManager.instance.CurTown.Faction.Nation + " Settlement " +
             (GameManager.instance.CurTown.Faction.Towns.IndexOf(GameManager.instance.CurTown) + 1) +
             "  /  Turn " + GameManager.instance.GameTurn;
@@ -172,6 +183,7 @@ public partial class UIManager : MonoBehaviour
         if (!HasYieldConfiguration || manager == null || manager.CurTown == null || centerSlot.Hex != manager.CurTown.CurHex) return;
         Town town = manager.CurTown;
         town.RecalculateYield();
+        RefreshBuildings(town);
         centerSlot.RefreshYield(true);
         foreach (TerrainSlot slot in areaSlots)
         {
@@ -205,11 +217,12 @@ public partial class UIManager : MonoBehaviour
     public void UpdateTotalFoodIcons()
     {
         RemoveFoodIcons();
-        int count = GameManager.instance.CurTown.TotalYieldThisTurn[0];
+        Town town = GameManager.instance.CurTown;
+        int count = specialProduction != null ? town.ProjectedFoodChange : town.TotalYieldThisTurn[0];
         foodText.text = count.ToString();
         foodText.gameObject.SetActive(true);
         for (int i = 0; i < count; i++) foodIconList.Add(GenerateFoodIcon());
-        SetupParentSpacing(count, foodParent, 64, 300);
+        SetupParentSpacing(Mathf.Max(0, count), foodParent, 64, 300);
     }
     public void UpdateLabelQuestionText()
     {
@@ -259,7 +272,7 @@ public partial class UIManager : MonoBehaviour
                 if (obj == null) continue;
                 UnitDrag drag = obj.GetComponent<UnitDrag>();
                 if (drag.LandUnit != worker) continue;
-                drag.QuitOldTerrainSlot();
+                drag.LeaveWorkSlot();
                 drag.LandUnit.UnitStatus = UnitStatus.None;
                 drag.IconParent = outsideTownParent.transform;
                 drag.CancelDrag();

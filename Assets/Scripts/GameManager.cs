@@ -118,8 +118,16 @@ public partial class GameManager : MonoBehaviour
 
     void Start()
     {
+        CampaignSave saved = CampaignStorage.TakePending();
+        if (saved != null) Settings.playerNationId = saved.nation;
         SetUpFaction();
         SelectPlayerFaction();
+        saveControls = CampaignSaveControls.Create(this);
+        if (saved != null)
+        {
+            RestoreCampaign(saved);
+            return;
+        }
         DetermineOcean();
         GenerateAllHexes();
         GenerateAllEuropeanShips();
@@ -132,6 +140,11 @@ public partial class GameManager : MonoBehaviour
 
     void Update()
     {
+        if (Keyboard.current?.f5Key.wasPressedThisFrame == true)
+        {
+            SaveGame();
+            return;
+        }
         if (CombatInProgress || (DialogManager.instance != null && DialogManager.instance.IsOpen)) return;
         if (Keyboard.current != null && playerTurn && Keyboard.current.eKey.wasPressedThisFrame) { EuropePanel(); return; }
         if (Keyboard.current != null && playerTurn && Keyboard.current.backspaceKey.wasPressedThisFrame)
@@ -398,8 +411,12 @@ public partial class GameManager : MonoBehaviour
 
     public void CheckUnitBuildingSettlement(Faction fact, Unit unit)
     {
-        if (unit.UnitStatus != UnitStatus.Building) return;
+        if (unit.UnitStatus != UnitStatus.Building || unit.CurHex == null) return;
+        bool founding = !unit.CurHex.HasTown;
         GenerateTown(fact, unit.CurHex);
+        if (founding && fact == playerFaction && unit.CurHex.Town != null &&
+            unit.CurHex.Town.Faction == fact && DialogManager.instance != null)
+            DialogManager.instance.ShowFirstColony();
         unit.UnitStatus = UnitStatus.None;
     }
 
@@ -455,8 +472,14 @@ public partial class GameManager : MonoBehaviour
     {
         if (playerTurn || (AIManager.instance != null && AIManager.instance.IsRunning)) return;
         AccumulateStockAllTowns();
+        if (EuropeManager.instance != null)
+        {
+            EuropeManager.instance.AdvanceEuropeanMarket();
+            EuropeManager.instance.RollImmigration();
+        }
         playerTurn = true;
         SelectPlayerFirstUnit();
+        if (DialogManager.instance != null) DialogManager.instance.PresentTurnNotices();
     }
 
     public NavalUnit CheckIfHexHasOurShipToBoard(Hex hex)

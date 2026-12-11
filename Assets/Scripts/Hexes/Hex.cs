@@ -1,4 +1,7 @@
+using System;
+using System.Linq;
 using TMPro;
+using Random = UnityEngine.Random;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -128,10 +131,7 @@ public class Hex : MonoBehaviour, IPointerClickHandler
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.button != PointerEventData.InputButton.Right || gameMgr == null) return;
-        Unit unit = gameMgr.CurUnit;
-        if (unit != null && unit.Faction == gameMgr.PlayerFaction &&
-            gameMgr.CheckIfHexIsAdjacent(unit.CurHex, this))
-            unit.PrepareMoveToHex(this);
+        gameMgr.HandleMapOrder(this);
     }
 
 
@@ -149,6 +149,20 @@ public class Hex : MonoBehaviour, IPointerClickHandler
 
     public void HexInit(int x, int y, Vector2 pos, GameManager gameMgr, int i)
     {
+        InitializeTerrain(x, y, pos, gameMgr, i);
+        RandomTerrainSprite(terrainSprites);
+
+        // 85% forest, as in the production manual.
+        if (Random.Range(1, 101) <= 85 && forestSprites.Length > 0)
+        {
+            RandomForestSprite(forestSprites);
+            hasForest = true;
+            moveCost += 1;
+        }
+    }
+
+    private void InitializeTerrain(int x, int y, Vector2 pos, GameManager gameMgr, int i)
+    {
         this.x = x;
         this.y = y;
         this.pos = pos;
@@ -164,20 +178,34 @@ public class Hex : MonoBehaviour, IPointerClickHandler
         forestSprites = gameMgr.HexData[i].forestSprites;
         resourceYield = gameMgr.HexData[i].resourceYield;
         moveCost = gameMgr.HexData[i].moveCost;
-        RandomTerrainSprite(terrainSprites);
-
-        // 85% forest, as in the production manual.
-        int n = Random.Range(1, 101);
-        if (n <= 85)
-        {
-            if (forestSprites.Length > 0)
-            {
-                RandomForestSprite(forestSprites);
-                hasForest = true;
-                moveCost += 1;
-            }
-        }
         SetSortingOrder();
+    }
+
+    internal CampaignSave.Tile CaptureTile(Func<Unit, int> id) => new CampaignSave.Tile
+    {
+        type = (int)hexType, terrainArt = Array.IndexOf(terrainSprites, terrainSprite.sprite),
+        forestArt = Array.IndexOf(forestSprites, forestSprite.sprite), moveCost = moveCost,
+        fog = darkSprite.gameObject.activeSelf ? 2 : visible ? 0 : 1,
+        forest = hasForest, river = hasRiver, special = specialHex, resources = resourceYield,
+        worker = id(labor), yield = yieldId, occupants = unitsInHex.Select(id).Where(unit => unit != 0).ToArray()
+    };
+
+    internal void RestoreTile(int x, int y, Vector2 position, GameManager game, CampaignSave.Tile save)
+    {
+        InitializeTerrain(x, y, position, game, save.type);
+        terrainSprite.sprite = terrainSprites[Mathf.Clamp(save.terrainArt, 0, terrainSprites.Length - 1)];
+        hasForest = save.forest;
+        forestSprite.gameObject.SetActive(hasForest && forestSprites.Length > 0);
+        if (forestSprite.gameObject.activeSelf)
+            forestSprite.sprite = forestSprites[Mathf.Clamp(save.forestArt, 0, forestSprites.Length - 1)];
+        moveCost = save.moveCost;
+        hasRiver = save.river;
+        specialHex = save.special;
+        resourceYield = save.resources;
+        yieldId = save.yield;
+        ToggleDark(save.fog == 2);
+        ToggleFog(save.fog != 0);
+        visible = save.fog == 0;
     }
 
     public void ClearForest()

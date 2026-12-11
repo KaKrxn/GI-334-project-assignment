@@ -216,7 +216,7 @@ public static class ColonizationWeek8SmokeTest
     {
         SelectNation screen=Object.FindAnyObjectByType<SelectNation>(); Require(screen!=null,"SelectNation missing.");
         Require(screen.Index==expected && Settings.playerNationId==expected && screen.NationToggles.Length==5 && screen.NationToggles.Count(t=>t.isOn)==1 && screen.NationToggles[expected].isOn,"Exclusive nation selection failed for "+expected);
-        string[] names={"England","France","Spain","Netherland","Portugal"};
+        string[] names={"England","France","Spain","Netherlands","Portugal"};
         for(int i=0;i<5;i++)
         {
             Transform card=screen.NationToggles[i].transform; FactionData faction=AssetDatabase.LoadAssetAtPath<FactionData>("Assets/Scripts/FactionsSO/"+names[i]+".asset");

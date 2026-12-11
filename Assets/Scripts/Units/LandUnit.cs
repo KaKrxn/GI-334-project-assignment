@@ -32,6 +32,7 @@ public class LandUnit : Unit
 
     public void LearnProfession(LandUnitData data)
     {
+        IsExpeditionUnit = false;
         landUnitType = data.landUnitType;
         unitName = data.unitName;
         unitSprite.sprite = data.unitIcon;
@@ -54,7 +55,7 @@ public class LandUnit : Unit
         unitSprite.sprite = data.unitIcon;
         unitStatus = UnitStatus.None;
         landUnitType = data.landUnitType;
-        toolsNum = landUnitType == LandUnitType.HardyPioneers ? 100 : 0;
+        toolsNum = landUnitType == LandUnitType.HardyPioneers ? Mathf.Max(100, data.startingTools) : data.startingTools;
         armed = data.armed;
         hasMusket = data.hasMusket;
         musketsNum = hasMusket ? 50 : 0;

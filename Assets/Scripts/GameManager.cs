@@ -223,7 +223,9 @@ public partial class GameManager : MonoBehaviour
         Hex hex = allHexes[WIDTH - 1, y];
         GameObject obj = Instantiate(navalUnitPrefab, hex.Pos, Quaternion.identity, fact.UnitParent);
         NavalUnit ship = obj.GetComponent<NavalUnit>();
-        ship.UnitInit(this, fact, navalUnitData[0]);
+        NavalUnitData expeditionShip = fact.Expedition?.ship;
+        ship.UnitInit(this, fact, expeditionShip != null ? expeditionShip : navalUnitData[0]);
+        ship.IsExpeditionUnit = expeditionShip != null;
         ship.SetupPosition(hex);
         fact.Units.Add(ship);
         if (fact == playerFaction)
@@ -244,15 +246,16 @@ public partial class GameManager : MonoBehaviour
         for (int i = 0; i < 5; i++) { int index = Random.Range(0, spots.Count); GenerateEuropeanShip(factions[i], spots[index]); spots.RemoveAt(index); }
     }
 
-    private void GeneratePassengerUnit(Faction fact, Hex hex, int unitId, bool show, NavalUnit ship)
+    private void GeneratePassengerUnit(Faction fact, Hex hex, LandUnitData data, NavalUnit ship, bool expedition = false)
     {
         GameObject obj = Instantiate(landUnitPrefab, hex.Pos, Quaternion.identity, ship.PassengerParent.transform);
         LandUnit unit = obj.GetComponent<LandUnit>();
-        unit.UnitInit(this, fact, landUnitData[unitId]);
+        unit.UnitInit(this, fact, data);
+        unit.IsExpeditionUnit = expedition;
         unit.SetupPosition(hex);
         unit.UnitStatus = UnitStatus.OnBoard;
         unit.TransportShip = ship;
-        obj.SetActive(show);
+        obj.SetActive(false);
         fact.Units.Add(unit);
         ship.Passengers.Add(unit);
     }
@@ -262,8 +265,10 @@ public partial class GameManager : MonoBehaviour
         for (int i = 0; i < 5; i++)
         {
             NavalUnit ship = (NavalUnit)factions[i].Units[0];
-            GeneratePassengerUnit(factions[i], ship.CurHex, 1, false, ship);
-            GeneratePassengerUnit(factions[i], ship.CurHex, 2, false, ship);
+            Faction faction = factions[i];
+            LandUnitData expeditionUnit = faction.Expedition?.landUnit;
+            GeneratePassengerUnit(faction, ship.CurHex, expeditionUnit != null ? expeditionUnit : landUnitData[1], ship, expeditionUnit != null);
+            GeneratePassengerUnit(faction, ship.CurHex, landUnitData[2], ship);
         }
     }
 

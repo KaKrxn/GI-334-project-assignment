@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5c6a9913f734e9588c635e91d072a3c, type: 3}
+  m_Name: EuropeanExpeditions
+  m_EditorClassIdentifier: Assembly-CSharp::EuropeanExpeditions
+  expeditions:
+  - nation: 0
+    displayName: "England"
+    portrait: {fileID: 21300000, guid: 3d467e7a53484c4fb76f25835d57acfc, type: 3}
+    portraitCaption: "Engraving after van de Passe"
+    leader: "John Smith"
+    history: "The Virginia Company financed the Jamestown expedition. Smith helped lead the settlement and charted the Chesapeake."
+    bonusLabel: "+1 Hammer from each staffed Carpenter per turn"
+    unitRole: "Pioneer with 120 starting tools."
+    startingGold: 150
+    productionProduct: 16
+    productionBonus: 1
+    warehouseBonus: 0
+    landUnit: {fileID: 11400000, guid: fbca9b130ce44f20b427ed62e41531fa, type: 2}
+    ship: {fileID: 0}
+  - nation: 1
+    displayName: "France"
+    portrait: {fileID: 21300000, guid: 4591467382f147b594d3ab4682c71d94, type: 3}
+    portraitCaption: "1613 engraving detail"
+    leader: "Samuel de Champlain"
+    history: "Champlain founded Québec in 1608. His expeditions linked the St. Lawrence to the fur trade."
+    bonusLabel: "+1 Fur from each worked tile producing Furs"
+    unitRole: "Mobile fur specialist. Doubles base Fur yield."
+    startingGold: 100
+    productionProduct: 4
+    productionBonus: 1
+    warehouseBonus: 0
+    landUnit: {fileID: 11400000, guid: 7607edf3e60749d3a0c4e8b6f4361ce5, type: 2}
+    ship: {fileID: 0}
+  - nation: 2
+    displayName: "Spain"
+    portrait: {fileID: 21300000, guid: eb36634a118249c3a62f20e702c3c983, type: 3}
+    portraitCaption: "Prado portrait copy"
+    leader: "Hernán Cortés"
+    history: "Cortés led the 1519 expedition to Mexico. Silver mines later helped shape the economy of New Spain."
+    bonusLabel: "+1 Silver from each worked tile producing Silver"
+    unitRole: "Armed expedition veteran with extra strength."
+    startingGold: 100
+    productionProduct: 7
+    productionBonus: 1
+    warehouseBonus: 0
+    landUnit: {fileID: 11400000, guid: 1bc651ca109b470c82317b6832c5cb97, type: 2}
+    ship: {fileID: 0}
+  - nation: 3
+    displayName: "Netherlands"
+    portrait: {fileID: 21300000, guid: d433db08a33347b3bf160c669b4976c7, type: 3}
+    portraitCaption: "New York Historical portrait"
+    leader: "Petrus Stuyvesant"
+    history: "Stuyvesant became director-general of New Netherland in 1647. Dutch shipping linked New Amsterdam to Atlantic trade."
+    bonusLabel: "+25 warehouse capacity per good"
+    unitRole: "Dutch cargo ship with six holds."
+    startingGold: 200
+    productionProduct: -1
+    productionBonus: 0
+    warehouseBonus: 25
+    landUnit: {fileID: 0}
+    ship: {fileID: 11400000, guid: 46381d1fb39c421384f0061bf7454612, type: 2}
+  - nation: 4
+    displayName: "Portugal"
+    portrait: {fileID: 21300000, guid: b0b82b9293724d948bb8df3fca78cc8e, type: 3}
+    portraitCaption: "19th-century engraving"
+    leader: "Pedro Álvares Cabral"
+    history: "Cabral led the fleet that reached Brazil in 1500. Sugar production later became central to Portuguese Brazil."
+    bonusLabel: "+1 Sugar from each worked tile producing Sugar"
+    unitRole: "Fast survey ship with extended sight."
+    startingGold: 100
+    productionProduct: 1
+    productionBonus: 1
+    warehouseBonus: 0
+    landUnit: {fileID: 0}
+    ship: {fileID: 11400000, guid: c8bd7c465b874cc0ad5f26ba4de7d9cd, type: 2}

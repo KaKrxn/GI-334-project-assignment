@@ -283,7 +283,8 @@ public static class ColonizationWeek5SmokeTest
             {
                 Require(faction.IsEuropean && faction.Units.Count == 3 && faction.Towns.Count == 0, "European start changed.");
                 NavalUnit vessel = (NavalUnit)faction.Units[0];
-                Require(vessel.CurHex.X == 49 && vessel.CurHex.HexType == HexType.Ocean && vessel.MovePoint == 4 && vessel.Passengers.Count == 2, "Caravel start incorrect.");
+                int shipMovement = faction.Nation == Nation.Portugal ? 6 : faction.Nation == Nation.Netherland ? 5 : 4;
+                Require(vessel.CurHex.X == 49 && vessel.CurHex.HexType == HexType.Ocean && vessel.MovePoint == shipMovement && vessel.Passengers.Count == 2, "Starting ship incorrect.");
                 foreach (LandUnit rider in vessel.Passengers)
                     Require(rider.TransportShip == vessel && rider.UnitStatus == UnitStatus.OnBoard && !rider.gameObject.activeSelf, "Passenger ship link/visibility invalid.");
                 CheckPassengerPositions(vessel);

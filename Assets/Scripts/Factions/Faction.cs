@@ -30,6 +30,7 @@ public class Faction : MonoBehaviour
     public bool AtPeaceWithPlayer { get { return atPeaceWithPlayer; } set { atPeaceWithPlayer = value; } }
     [SerializeField] private Nation nation;
     public Nation Nation { get { return nation; } }
+    internal Expedition Expedition { get; private set; }
     [SerializeField] private bool isEuropean;
     public bool IsEuropean { get { return isEuropean; } }
     [SerializeField] private bool isTropicalNatives;
@@ -53,10 +54,11 @@ public class Faction : MonoBehaviour
 
     public void FactionInit(FactionData data)
     {
-        money = 1000;
         leaderSprite = data.leaderSprite;
         metByPlayer = false; atPeaceWithPlayer = true;
         nation = data.nation;
+        Expedition = EuropeanExpeditions.For(nation);
+        money = 1000 + (Expedition?.startingGold ?? 0);
         isEuropean = data.isEuropean;
         isTropicalNatives = data.isTropicalNatives;
         flagIcon = data.flagIcon;

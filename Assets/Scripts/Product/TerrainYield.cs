@@ -39,8 +39,11 @@ public static class TerrainYield
         }
         else if (hex.HasForest) amount -= 2;
         if (hex.HasTown) amount = Mathf.CeilToInt(amount / 2f);
-        else if (hex.Labor is LandUnit worker && ExpertProduct(worker.LandUnitType, hex.HexType) == id)
-            amount *= 2;
+        else if (amount > 0 && hex.Labor is LandUnit worker)
+        {
+            if (ExpertProduct(worker.LandUnitType, hex.HexType) == id) amount *= 2;
+            amount += worker.Faction?.Expedition?.BonusFor(id) ?? 0;
+        }
         return Mathf.Max(0, amount);
     }
 }

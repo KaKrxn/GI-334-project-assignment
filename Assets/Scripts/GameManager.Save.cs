@@ -85,6 +85,7 @@ public partial class GameManager
                 {
                     side = i, tile = SaveTile(unit.CurHex), destination = SaveTile(unit.DestinationHex),
                     status = (int)unit.UnitStatus, move = unit.MovePoint, strength = unit.Strength,
+                    expedition = unit.IsExpeditionUnit,
                     active = unit.gameObject.activeSelf, visible = unit.Visible, shown = unit.UnitSprite.gameObject.activeSelf
                 };
                 if (unit is NavalUnit ship)
@@ -219,7 +220,9 @@ public partial class GameManager
         if (state.naval)
         {
             var ship = obj.GetComponent<NavalUnit>();
-            ship.UnitInit(this, side, navalUnitData[state.type]);
+            NavalUnitData special = state.expedition ? side.Expedition?.ship : null;
+            ship.UnitInit(this, side, special != null ? special : navalUnitData[state.type]);
+            ship.IsExpeditionUnit = special != null;
             foreach (CampaignSave.Hold hold in state.cargo)
                 ship.CargoList.Add(hold.product < 0 ? null : new Cargo(hold.product, hold.quantity));
             unit = ship;
@@ -227,7 +230,9 @@ public partial class GameManager
         else
         {
             var land = obj.GetComponent<LandUnit>();
-            land.UnitInit(this, side, landUnitData[state.type]);
+            LandUnitData special = state.expedition ? side.Expedition?.landUnit : null;
+            land.UnitInit(this, side, special != null ? special : landUnitData[state.type]);
+            land.IsExpeditionUnit = special != null;
             land.ToolsNum = state.tools;
             land.MusketsNum = state.muskets;
             land.HorseNum = state.horses;

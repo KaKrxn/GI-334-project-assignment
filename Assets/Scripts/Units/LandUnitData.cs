@@ -13,4 +13,5 @@ public class LandUnitData : ScriptableObject
     public bool hasMusket;
     public bool hasHorse;
     public int price;
+    public int startingTools;
 }

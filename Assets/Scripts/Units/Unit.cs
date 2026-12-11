@@ -9,6 +9,7 @@ public class Unit : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] protected string unitName;
     public string UnitName { get { return unitName; } }
+    public bool IsExpeditionUnit { get; internal set; }
     [SerializeField] protected UnitType unitType;
     public UnitType UnitType { get { return unitType; } }
     [SerializeField] protected UnitStatus unitStatus;

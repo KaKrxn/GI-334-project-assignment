@@ -44,7 +44,7 @@ internal sealed class CampaignSave
     [Serializable] public sealed class Piece
     {
         public int side, type, status, tile, destination, move, strength, tools, muskets, horses;
-        public bool naval, active, visible, shown, armed, hasMusket, hasHorse;
+        public bool naval, expedition, active, visible, shown, armed, hasMusket, hasHorse;
         public int[] passengers;
         public Hold[] cargo;
     }

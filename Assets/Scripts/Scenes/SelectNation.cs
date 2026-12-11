@@ -33,8 +33,21 @@ public class SelectNation : MonoBehaviour
         panels[previous].SetActive(false); IntroStep = next; panels[next].SetActive(true); panels[next].transform.SetAsLastSibling();
     }
 
+    private NationProfileView profile;
+
     private void Start()
     {
+        if (leaderImage != null && leaderImage.transform.parent is RectTransform panel)
+            profile = new NationProfileView(panel, leaderImage);
+        var listBackground = transform.Find("FramePanel/ChooseNationPanel/Scroll View")?.GetComponent<UnityEngine.UI.Image>();
+        if (listBackground != null) listBackground.color = new Color32(42, 30, 25, 255);
+        if (nationToggles != null)
+            for (int i = 0; i < nationToggles.Length; i++)
+            {
+                Expedition expedition = EuropeanExpeditions.For((Nation)i);
+                var label = nationToggles[i]?.transform.Find("NationText(TMP)")?.GetComponent<TMPro.TMP_Text>();
+                if (expedition != null && label != null) label.text = expedition.displayName;
+            }
         int selected = Settings.playerNationId;
         SelectEuropeNation(selected >= 0 && selected < Settings.EuropeanNationCount ? selected : 0);
     }
@@ -45,6 +58,8 @@ public class SelectNation : MonoBehaviour
         index = Settings.playerNationId = i;
         if (leaderImage != null && leaderSprites != null && i < leaderSprites.Length && leaderSprites[i] != null)
             leaderImage.sprite = leaderSprites[i];
+        Expedition expedition = EuropeanExpeditions.For((Nation)i);
+        if (expedition != null) profile?.Show(expedition);
         // ToggleGroup emits both the old false and new true notifications.
         // NationCard forwards only true; synchronize without recursive callbacks.
         if (nationToggles != null)

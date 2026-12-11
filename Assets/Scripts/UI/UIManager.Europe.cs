@@ -19,6 +19,7 @@ public partial class UIManager
     [SerializeField] private TMP_Text europeStatus;
     private TMP_Text immigrationProgress;
     private TMP_Text customsRevenue;
+    private UnityEngine.UI.Button kingOrdersButton;
     [SerializeField] private NavalUnit selectedEuropeShip;
     private readonly List<GameObject> allShipToEuropeIcons = new List<GameObject>();
     private readonly List<GameObject> allShipFromEuropeIcons = new List<GameObject>();
@@ -45,6 +46,9 @@ public partial class UIManager
         if (IsTownPanelOpen) ToggleTownPanel(false);
         ConfigureRecruitment();
         europePanel.SetActive(true);
+        if (kingOrdersButton == null)
+            kingOrdersButton = MenuControls.Button(europePanel.transform, "KingOrders", "King's Orders",
+                new Vector2(654, 515), new Vector2(214, 40), () => DialogManager.instance?.ReviewKingQuest());
         europeTitle.text = GameManager.instance.PlayerFaction.Nation + " / Europe / Year " + GameManager.instance.Year;
         SetEuropeStatus("Drag goods to buy or sell. Drag a docked ship to BOUND FOR NEW WORLD to sail.");
         for (int i = 0; i < stockSlotsEurope.Length; i++) stockSlotsEurope[i].StockInitEurope(i);

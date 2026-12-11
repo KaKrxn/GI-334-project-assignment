@@ -15,10 +15,11 @@ internal sealed class CampaignSaveControls : MonoBehaviour
     {
         Canvas canvas = UIManager.instance.GetComponentInParent<Canvas>();
         if (canvas == null) canvas = FindAnyObjectByType<Canvas>();
-        RectTransform root = CornerBox(canvas.transform, "CampaignSaveControls", new Vector2(-24, -22), new Vector2(448, 92));
+        RectTransform root = CornerBox(canvas.transform, "CampaignSaveControls", new Vector2(-24, -22), new Vector2(586, 92));
         CampaignSaveControls controls = root.gameObject.AddComponent<CampaignSaveControls>();
         controls.game = game;
-        controls.buttons = CornerBox(root, "Actions", Vector2.zero, new Vector2(448, 44));
+        controls.buttons = CornerBox(root, "Actions", Vector2.zero, new Vector2(586, 44));
+        controls.AddButton("King's Orders", 200, -386, () => DialogManager.instance?.ReviewKingQuest());
         controls.AddButton("Save Game (F5)", 170, -208, game.SaveGame);
         controls.AddButton("Save & Main Menu", 200, 0, game.SaveAndReturnToMenu);
         RectTransform message = CornerBox(root, "SaveStatus", new Vector2(0, -52), new Vector2(448, 36));

@@ -125,8 +125,31 @@ public partial class DialogManager : MonoBehaviour
     public void ShowFirstKingQuestDialogText()
     {
         if (!HasWeek12Configuration) return;
-        Queue(() => { dialogs[5].ShowNotiText("Establish few colonies and sell these raw materials to our market: <color=yellow>Sugar</color>, <color=yellow>Tobacco</color> and <color=yellow>Cotton</color>."); Show(dialogs[5]); });
+        Queue(() => ShowKingQuest(GameManager.instance.KingQuestOrders));
     }
+
+    internal void ReviewKingQuest()
+    {
+        GameManager game = GameManager.instance;
+        if (!HasWeek12Configuration || HasUnresolvedNotices || !game.PlayerTurn || game.CombatInProgress ||
+            UIManager.instance.HasUnfinishedInteraction) return;
+        ShowKingQuest(game.KingQuestOrders);
+    }
+
+    internal void ShowKingQuestCompleted()
+    {
+        // Wait for the cargo drop or founding action to finish and keep earlier notices in order.
+        if (HasWeek12Configuration)
+            pending.Enqueue(() => ShowKingQuest(GameManager.instance.KingQuestCompletionNotice));
+    }
+
+    private void ShowKingQuest(string text)
+    {
+        Dialog king = dialogs[5];
+        king.ShowNotiText(text);
+        Show(king, preserveEurope: true);
+    }
+
     public void ToggleKingDialog(bool show) { if (show) ShowFirstKingQuestDialogText(); else if (HasWeek12Configuration && activeDialog == dialogs[5]) Close(); }
     private void Colony(string text) { if (HasWeek12Configuration) Queue(() => { dialogs[6].ShowNotiText(text); Show(dialogs[6]); }); }
     public void ShowColonyClearLandText() { Colony("You must build a settlement on cleared land or hill, not forest or mountain. Press <color=yellow>P</color> to clear forest."); }

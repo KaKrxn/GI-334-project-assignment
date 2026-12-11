@@ -16,6 +16,8 @@ internal sealed class CampaignSave
     public Side[] sides;
     public Piece[] units;
     public Market europe;
+    public long kingSugarSold, kingTobaccoSold, kingCottonSold;
+    public bool kingQuestCompleted;
 
     [Flags]
     public enum TileFog { None = 0, Fog = 1, Dark = 2, Visible = 4 }

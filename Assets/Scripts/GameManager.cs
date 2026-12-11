@@ -441,10 +441,12 @@ public partial class GameManager : MonoBehaviour
         if (unit.UnitStatus != UnitStatus.Building || unit.CurHex == null) return;
         bool founding = !unit.CurHex.HasTown;
         GenerateTown(fact, unit.CurHex);
-        if (founding && fact == playerFaction && unit.CurHex.Town != null &&
-            unit.CurHex.Town.Faction == fact && DialogManager.instance != null)
-            DialogManager.instance.ShowFirstColony();
         unit.UnitStatus = UnitStatus.None;
+        if (founding && fact == playerFaction && unit.CurHex.Town != null && unit.CurHex.Town.Faction == fact)
+        {
+            DialogManager.instance?.ShowFirstColony();
+            CheckKingQuestCompletion();
+        }
     }
 
     public void ResetAllUnits(Faction fact)

@@ -63,7 +63,9 @@ public partial class GameManager
             hexLabels = showingText, randomState = JsonUtility.ToJson(UnityEngine.Random.state),
             tiles = new CampaignSave.Tile[WIDTH * HEIGHT], sides = new CampaignSave.Side[factions.Length],
             europeOpen = ui.InEurope, openTown = TownPanelOpen ? SaveTile(curTown.CurHex) : -1,
-            selectedPortShip = Id(ui.InEurope ? ui.SelectedEuropeShip : ui.CurrentShipInPort?.NavalUnit)
+            selectedPortShip = Id(ui.InEurope ? ui.SelectedEuropeShip : ui.CurrentShipInPort?.NavalUnit),
+            kingSugarSold = kingSugarSold, kingTobaccoSold = kingTobaccoSold, kingCottonSold = kingCottonSold,
+            kingQuestCompleted = kingQuestCompleted
         };
         Camera camera = Camera.main;
         save.cameraPosition = camera.transform.position;
@@ -126,6 +128,10 @@ public partial class GameManager
         playerTurn = true;
         coastDiscovered = save.coastDiscovered;
         firstLandfall = save.firstLandfall;
+        kingSugarSold = save.kingSugarSold;
+        kingTobaccoSold = save.kingTobaccoSold;
+        kingCottonSold = save.kingCottonSold;
+        kingQuestCompleted = save.kingQuestCompleted;
         DialogManager.instance.RestoreMilestones(save);
         showingText = save.hexLabels;
 

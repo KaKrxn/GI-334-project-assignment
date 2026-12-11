@@ -196,6 +196,7 @@ public partial class EuropeManager : MonoBehaviour
         UIManager.instance.SetEuropeStatus($"Sold {quantity} {product} for {gross}g · Tax {tax}g · Received {net}g");
         UIManager.instance.UpdateMoneyTexts();
         RefreshMarketPrice(cargo.ProductID);
+        game.RecordKingQuestSale(cargo.ProductID, quantity);
         return true;
     }
 

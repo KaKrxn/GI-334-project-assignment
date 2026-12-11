@@ -45,8 +45,19 @@ public partial class Town
         if (building == TownBuilding.Schoolhouse) ResetTraining();
     }
 
-    public int StorageCapacity => WarehouseCapacity + (faction?.Expedition?.warehouseBonus ?? 0);
-    public int RoomForProduct(int id) => Mathf.Max(0, StorageCapacity - warehouse[id]);
+    public int StorageCapacity => WarehouseCapacity + (faction?.Expedition?.warehouseBonus ?? 0) +
+        50 * (BuildingLevel(TownBuilding.Warehouse) - 1);
+    public int SchoolDuration => 4 - BuildingLevel(TownBuilding.Schoolhouse);
+    public int StockadeDefense => BuildingLevel(TownBuilding.Stockade);
+
+    public int CapacityForProduct(int id) => StorageCapacity + (id switch
+    {
+        0 => 50 * BuildingLevel(TownBuilding.Granary),
+        5 => 50 * BuildingLevel(TownBuilding.LumberYard),
+        13 => 25 * (BuildingLevel(TownBuilding.CustomHouse) - 1),
+        _ => 0
+    });
+    public int RoomForProduct(int id) => Mathf.Max(0, CapacityForProduct(id) - warehouse[id]);
     public int ProjectedOutput(TownBuilding building) => production[(int)building];
     public void PreviewBuildingTurn() => CalculateBuildingTurn(false);
 
@@ -72,11 +83,12 @@ public partial class Town
                 amount = 1;
                 if (TerrainYield.ExpertProduct(worker.LandUnitType, building == TownBuilding.Dock ? HexType.Ocean : HexType.Plain) == output)
                     amount *= 2;
-                if (building == TownBuilding.TownHall) amount++; // Printing press bonus.
+                amount += BuildingLevel(building) - 1;
+                if (building == TownBuilding.TownHall) amount += BuildingLevel(TownBuilding.PrintingPress);
                 amount += faction.Expedition?.BonusFor(output) ?? 0;
                 if (input >= 0) amount = Mathf.Min(amount, available[input]);
                 if (output < available.Length)
-                    amount = Mathf.Min(amount, Mathf.Max(0, StorageCapacity - available[output]));
+                    amount = Mathf.Min(amount, Mathf.Max(0, CapacityForProduct(output) - available[output]));
                 if (input >= 0) available[input] -= amount;
                 if (output < available.Length) available[output] += amount;
             }
@@ -107,7 +119,7 @@ public partial class Town
         trainingTeacher = teacher;
         trainingStudent = student;
         trainingTurns++;
-        if (trainingTurns < 3) return;
+        if (trainingTurns < SchoolDuration) return;
         student.LearnProfession(gameManager.LandUnitData[(int)teacher.LandUnitType]);
         ResetTraining();
     }

@@ -40,7 +40,7 @@ public partial class GameManager
         }
         CombatInProgress = true; attacker.TargetUnit = defender; attacker.TargetHex = defender.CurHex;
         int stockade = defender is LandUnit && defender.CurHex.Town != null &&
-            defender.CurHex.Town.Faction == defender.Faction ? 1 : 0;
+            defender.CurHex.Town.Faction == defender.Faction ? defender.CurHex.Town.StockadeDefense : 0;
         bool win = AttackerWins(attacker.Strength,defender.Strength + stockade);
         winner = win ? attacker : defender; loser = win ? defender : attacker;
         bool playerInvolved = attacker.Faction == playerFaction || defender.Faction == playerFaction;

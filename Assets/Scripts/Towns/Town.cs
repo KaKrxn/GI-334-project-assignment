@@ -39,6 +39,7 @@ public partial class Town : MonoBehaviour, IPointerClickHandler
         totalYieldThisTurn = new int[16];
         crossNum = bellNum = 0;
         hammers = 0;
+        InitializeConstruction();
         System.Array.Clear(buildingWorkers, 0, buildingWorkers.Length);
         lastAccumulatedTurn = -1;
     }
@@ -66,6 +67,7 @@ public partial class Town : MonoBehaviour, IPointerClickHandler
         if (warehouse == null) warehouse = new int[16];
         else if (warehouse.Length != 16) System.Array.Resize(ref warehouse, 16);
         CompleteBuildingTurn();
+        AdvanceConstruction();
         lastAccumulatedTurn = gameManager.GameTurn;
     }
 

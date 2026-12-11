@@ -16,11 +16,19 @@ public class BuildingSlot : MonoBehaviour, IDropHandler
         LandUnit worker = town.BuildingWorker(building);
         var (input, output) = TownBuildings.Recipe(building);
         if (building == TownBuilding.Schoolhouse)
-            outputText.text = worker != null ? $"Teaching {town.TrainingTurns}/3" : "Drop a teacher";
+            outputText.text = worker != null ? $"Teaching {town.TrainingTurns}/{town.SchoolDuration}" : "Drop a teacher";
         else if (building == TownBuilding.Dock && !town.IsCoastal)
             outputText.text = "Coastal towns only";
         else if (output == TownBuildings.NoProduct)
-            outputText.text = building == TownBuilding.CustomHouse ? "No tax policy" : "Passive";
+            outputText.text = building switch
+            {
+                TownBuilding.Warehouse => $"Cap. {town.StorageCapacity} / good",
+                TownBuilding.Stockade => $"Defense +{town.StockadeDefense}",
+                TownBuilding.PrintingPress => $"+{town.BuildingLevel(building)} Bell / turn",
+                TownBuilding.CustomHouse when town.BuildingLevel(building) > 1 => "+25 Trade Goods cap.",
+                TownBuilding.CustomHouse => "No tax policy",
+                _ => "Passive"
+            };
         else if (worker == null)
             outputText.text = "Drop a worker";
         else

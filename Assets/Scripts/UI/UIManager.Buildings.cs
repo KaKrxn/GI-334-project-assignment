@@ -7,6 +7,15 @@ public partial class UIManager
     [SerializeField] private TMP_Text specialProduction;
     public BuildingSlot[] BuildingSlots => buildingSlots;
     public TMP_Text SpecialProduction => specialProduction;
+    private TownConstructionView constructionView;
+
+    private bool CanUseConstruction()
+    {
+        GameManager game = GameManager.instance;
+        return IsTownPanelOpen && !HasUnfinishedInteraction && game != null && game.PlayerTurn &&
+            !game.CombatInProgress && game.CurTown != null && game.CurTown.Faction == game.PlayerFaction &&
+            DialogManager.instance?.IsOpen != true;
+    }
 
     private void SetupBuildingWorkers(Town town)
     {
@@ -25,6 +34,8 @@ public partial class UIManager
     private void RefreshBuildings(Town town)
     {
         if (buildingSlots == null || specialProduction == null) return;
+        constructionView ??= new TownConstructionView(townPanel, transform, CanUseConstruction, RefreshTownYield);
+        constructionView.Refresh(town);
         town.PreviewBuildingTurn();
         foreach (BuildingSlot slot in buildingSlots) slot.Refresh(town);
         specialProduction.text =

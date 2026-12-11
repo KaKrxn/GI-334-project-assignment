@@ -7,7 +7,9 @@ public partial class Town
     {
         tile = GameManager.SaveTile(curHex), warehouse = warehouse, crosses = crossNum, bells = bellNum,
         hammers = hammers, lastTurn = lastAccumulatedTurn, workers = buildingWorkers.Select(worker => id(worker)).ToArray(),
-        student = id(trainingStudent), teacher = id(trainingTeacher), training = trainingTurns
+        student = id(trainingStudent), teacher = id(trainingTeacher), training = trainingTurns,
+        buildingLevels = buildingLevels, constructionTurns = constructionTurns,
+        constructionBuilding = construction.HasValue ? (int)construction.Value : -1
     };
 
     internal void RestoreSettlement(CampaignSave.Settlement save, Unit[] units)
@@ -21,6 +23,7 @@ public partial class Town
         trainingStudent = (LandUnit)units[save.student];
         trainingTeacher = (LandUnit)units[save.teacher];
         trainingTurns = save.training;
+        RestoreConstruction(save);
         RecalculateYield();
         PreviewBuildingTurn();
     }

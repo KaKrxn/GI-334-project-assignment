@@ -3,7 +3,8 @@ using UnityEngine;
 public enum TownBuilding
 {
     Armory, Blacksmith, Carpenter, Church, Dock, FurTrader, PrintingPress, Distillery,
-    Schoolhouse, Stable, Tobacconist, TownHall, Warehouse, Weaver, Stockade, CustomHouse
+    Schoolhouse, Stable, Tobacconist, TownHall, Warehouse, Weaver, Stockade, CustomHouse,
+    Granary, LumberYard
 }
 
 public static class TownBuildings
@@ -17,7 +18,8 @@ public static class TownBuildings
     public static readonly string[] Names =
     {
         "Armory", "Blacksmith", "Carpenter", "Church", "Dock", "Fur trader", "Printing press", "Distillery",
-        "Schoolhouse", "Stable", "Tobacconist", "Town hall", "Warehouse", "Weaver", "Stockade", "Custom house"
+        "Schoolhouse", "Stable", "Tobacconist", "Town hall", "Warehouse", "Weaver", "Stockade", "Custom house",
+        "Granary", "Lumber yard"
     };
 
     public static readonly string[] Summaries =
@@ -48,6 +50,26 @@ public static class TownBuildings
         TownBuilding.TownHall => (NoProduct, Bells),
         TownBuilding.Weaver => (3, 11),
         _ => (NoProduct, NoProduct)
+    };
+
+    internal static int UpgradeCost(TownBuilding building) => building switch
+    {
+        TownBuilding.Armory or TownBuilding.TownHall or TownBuilding.Warehouse => 14,
+        TownBuilding.Blacksmith or TownBuilding.Dock or TownBuilding.PrintingPress or TownBuilding.Schoolhouse or
+            TownBuilding.Stockade or TownBuilding.CustomHouse or TownBuilding.Granary or TownBuilding.LumberYard => 12,
+        _ => 10
+    };
+
+    internal static string ConstructionBenefit(TownBuilding building) => building switch
+    {
+        TownBuilding.Warehouse => "+50 storage per good",
+        TownBuilding.Stockade => "+1 land defense strength",
+        TownBuilding.Schoolhouse => "Complete training in 2 turns instead of 3",
+        TownBuilding.PrintingPress => "+1 additional Bell from a staffed Town Hall",
+        TownBuilding.CustomHouse => "+25 Trade Goods storage",
+        TownBuilding.Granary => "+50 Food storage per level",
+        TownBuilding.LumberYard => "+50 Lumber storage per level",
+        _ => "+1 output per turn when staffed, within material and storage limits"
     };
 
     public static bool CanTeach(LandUnitType type) => type is LandUnitType.Farmers or LandUnitType.Fishermen

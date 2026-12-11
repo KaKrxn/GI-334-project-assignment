@@ -65,7 +65,8 @@ public partial class UIManager : MonoBehaviour
         if (InEurope && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) { ToggleEuropePanel(false); return; }
         if (IsTownPanelOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (IsProfessionPanelOpen) CancelProfession();
+            if (constructionView?.IsOpen == true) constructionView.Close();
+            else if (IsProfessionPanelOpen) CancelProfession();
             else ToggleTownPanel(false);
         }
     }
@@ -80,7 +81,7 @@ public partial class UIManager : MonoBehaviour
     {
         GameManager manager = GameManager.instance;
         LandUnit unit = drag != null ? drag.LandUnit : null;
-        return IsTownPanelOpen && !UnitMenuOpen && !IsProfessionPanelOpen && manager != null && manager.PlayerTurn && manager.CurTown != null &&
+        return IsTownPanelOpen && constructionView?.IsOpen != true && !UnitMenuOpen && !IsProfessionPanelOpen && manager != null && manager.PlayerTurn && manager.CurTown != null &&
             manager.CurTown.Faction == manager.PlayerFaction && unit != null && unit.Faction == manager.PlayerFaction &&
             unit.CurHex == manager.CurTown.CurHex && !unit.IsMoving &&
             (unit.UnitStatus == UnitStatus.None || unit.UnitStatus == UnitStatus.WorkInField || unit.UnitStatus == UnitStatus.WorkInTown);
@@ -126,6 +127,7 @@ public partial class UIManager : MonoBehaviour
     }
     public void SetupCurrentTown(Hex centerHex, Hex[] aroundHexes, bool boardWaitingUnits = true)
     {
+        constructionView?.Close();
         CloseUnitMenus();
         if (boardWaitingUnits) CheckShipArriveWithPassenger(centerHex);
         if (InEurope) ToggleEuropePanel(false);
@@ -151,6 +153,7 @@ public partial class UIManager : MonoBehaviour
     {
         if (!show)
         {
+            constructionView?.Close();
             CloseUnitMenus();
             CancelTradeDrags();
             DestroyAllShipIcons();

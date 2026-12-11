@@ -38,7 +38,8 @@ internal sealed class CampaignSave
     [Serializable] public sealed class Settlement
     {
         public int tile, crosses, bells, hammers, lastTurn, student, teacher, training;
-        public int[] warehouse, workers;
+        public int[] warehouse, workers, buildingLevels;
+        public int constructionBuilding, constructionTurns;
     }
 
     [Serializable] public sealed class Piece

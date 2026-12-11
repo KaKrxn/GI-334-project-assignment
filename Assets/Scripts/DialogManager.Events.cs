@@ -107,12 +107,15 @@ public partial class DialogManager
         });
     }
 
-    public void ShowImmigrantArrival(string unitName)
+    public void ShowImmigrantArrival(string unitName, bool supportedByCrosses = false)
     {
         if (!HasWeek12Configuration) return;
         pending.Enqueue(() =>
         {
-            dialogs[8].ShowNotiText($"{unitName} has arrived at the European port and is waiting for passage. Press E to visit Europe.");
+            string message = supportedByCrosses
+                ? $"Your churches' Crosses have attracted {unitName}. They are waiting for passage at the European port. Press E to visit Europe."
+                : $"{unitName} has arrived at the European port and is waiting for passage. Press E to visit Europe.";
+            dialogs[8].ShowNotiText(message);
             Show(dialogs[8]);
         });
     }

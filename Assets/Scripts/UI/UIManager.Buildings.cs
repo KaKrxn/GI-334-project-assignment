@@ -40,7 +40,9 @@ public partial class UIManager
         foreach (BuildingSlot slot in buildingSlots) slot.Refresh(town);
         specialProduction.text =
             $"Hammers   {town.Hammers}   (+{town.ProjectedOutput(TownBuilding.Carpenter)}/turn)\n" +
-            $"Crosses       {town.CrossNum}   (+{town.ProjectedOutput(TownBuilding.Church)}/turn)\n" +
+            $"Crosses       {town.CrossNum}   (+{town.ProjectedOutput(TownBuilding.Church)}/turn)" +
+            (EuropeManager.instance == null ? "\n" :
+                $"   <size=85%>Immigration: {EuropeManager.instance.ImmigrationCrosses}/{EuropeManager.CrossesPerImmigrant}</size>\n") +
             $"Bells              {town.BellNum}   (+{town.ProjectedOutput(TownBuilding.TownHall)}/turn)";
     }
 }

@@ -64,6 +64,7 @@ public partial class UIManager
     {
         ClearEuropeUnitIcons();
         if (!InEurope || europePortUnitParent == null) return;
+        RefreshImmigrationProgress();
         foreach (LandUnit unit in EuropeManager.instance.LandUnitsInEurope)
         {
             if (unit == null || unit.IsDead) continue;

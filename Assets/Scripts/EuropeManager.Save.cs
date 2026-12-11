@@ -14,6 +14,7 @@ public partial class EuropeManager
         return new CampaignSave.Market
         {
             lastTurn = lastTransitTurn,
+            lastImmigrationTurn = this.lastImmigrationTurn,
             quotes = europeStocks.Select(stock => new CampaignSave.Quote
             { bid = stock.BidPrice, ask = stock.AskPrice, quantity = stock.Quantity }).ToArray(),
             docked = shipsInEurope.Select(ship => id(ship)).ToArray(),
@@ -32,6 +33,7 @@ public partial class EuropeManager
     {
         Initialize();
         lastTransitTurn = save.lastTurn;
+        lastImmigrationTurn = save.lastImmigrationTurn;
         for (int i = 0; i < save.quotes.Length; i++)
         {
             CampaignSave.Quote quote = save.quotes[i];

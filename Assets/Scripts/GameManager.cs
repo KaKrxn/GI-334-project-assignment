@@ -503,7 +503,7 @@ public partial class GameManager : MonoBehaviour
         if (EuropeManager.instance != null)
         {
             EuropeManager.instance.AdvanceEuropeanMarket();
-            EuropeManager.instance.RollImmigration();
+            EuropeManager.instance.AdvanceImmigration();
         }
         playerTurn = true;
         SelectPlayerFirstUnit();

@@ -57,7 +57,7 @@ internal sealed class CampaignSave
 
     [Serializable] public sealed class Market
     {
-        public int lastTurn;
+        public int lastTurn, lastImmigrationTurn;
         public Quote[] quotes;
         public int[] docked, immigrants;
         public Voyage[] outbound, inbound;

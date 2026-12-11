@@ -17,6 +17,7 @@ public partial class UIManager
     [SerializeField] private TMP_Text moneyEuropeText;
     [SerializeField] private TMP_Text europeTitle;
     [SerializeField] private TMP_Text europeStatus;
+    private TMP_Text immigrationProgress;
     [SerializeField] private NavalUnit selectedEuropeShip;
     private readonly List<GameObject> allShipToEuropeIcons = new List<GameObject>();
     private readonly List<GameObject> allShipFromEuropeIcons = new List<GameObject>();
@@ -47,6 +48,13 @@ public partial class UIManager
         SetEuropeStatus("Drag goods to buy or sell. Drag a docked ship to BOUND FOR NEW WORLD to sail.");
         for (int i = 0; i < stockSlotsEurope.Length; i++) stockSlotsEurope[i].StockInitEurope(i);
         RefreshEuropeShips(); SetupUnitDragInEuropePort(); UpdateMoneyTexts();
+    }
+    private void RefreshImmigrationProgress()
+    {
+        if (immigrationProgress == null)
+            immigrationProgress = MenuControls.Label(europePanel.transform, "ImmigrationProgress", "",
+                new Vector2(-113, 515), new Vector2(510, 44), 21, TextAlignmentOptions.Center);
+        immigrationProgress.text = $"Immigration · {EuropeManager.instance.ImmigrationCrosses} / {EuropeManager.CrossesPerImmigrant} Crosses";
     }
     public void RefreshEuropeStocks() { if (InEurope) foreach (StockSlot slot in stockSlotsEurope) slot.UpdateStockText(); }
     public void UpdateMoneyTexts()

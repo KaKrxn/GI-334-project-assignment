@@ -4,6 +4,7 @@ using UnityEngine;
 public partial class EuropeManager : MonoBehaviour
 {
     public const int EUROPE_DISTANCE = 3;
+    public const int CrossesPerImmigrant = 10;
     private const int NormalStock = 500;
     public static EuropeManager instance;
     [SerializeField] private List<ShipInTransit> shipsToEurope = new List<ShipInTransit>();
@@ -16,6 +17,7 @@ public partial class EuropeManager : MonoBehaviour
     private readonly Queue<NavalUnit> questions = new Queue<NavalUnit>();
     private readonly Dictionary<NavalUnit, HashSet<Cargo>> arrivingCargo = new Dictionary<NavalUnit, HashSet<Cargo>>();
     private int lastTransitTurn = -1;
+    private int lastImmigrationTurn;
     public List<ShipInTransit> ShipsToEurope { get { return shipsToEurope; } }
     public List<ShipInTransit> ShipsFromEurope { get { return shipsFromEurope; } }
     public List<NavalUnit> ShipsInEurope { get { return shipsInEurope; } }
@@ -27,6 +29,7 @@ public partial class EuropeManager : MonoBehaviour
     {
         shipsToEurope.Clear(); shipsFromEurope.Clear(); shipsInEurope.Clear(); landUnitsInEurope.Clear(); questions.Clear(); curShip = null; lastTransitTurn = -1;
         arrivingCargo.Clear();
+        lastImmigrationTurn = 0;
         europeStocks = new EUStock[16];
         for (int i = 0; i < 16; i++) europeStocks[i] = new EUStock(i, GameManager.instance.ProductData[i].startBid, GameManager.instance.ProductData[i].startAsk, NormalStock);
     }
@@ -201,8 +204,40 @@ public partial class EuropeManager : MonoBehaviour
                     string.Join("\n", changes.GetRange(start, Mathf.Min(5, changes.Count - start))));
     }
 
-    public void RollImmigration()
+    public long ImmigrationCrosses
     {
+        get
+        {
+            Faction player = GameManager.instance?.PlayerFaction;
+            if (player == null) return 0;
+            long available = 0;
+            foreach (Town town in player.Towns)
+                if (town != null) available += Mathf.Max(0, town.CrossNum);
+            return available;
+        }
+    }
+
+    public void AdvanceImmigration()
+    {
+        GameManager game = GameManager.instance;
+        if (game == null || game.PlayerFaction == null || game.GameTurn <= lastImmigrationTurn) return;
+        lastImmigrationTurn = game.GameTurn;
+
+        if (ImmigrationCrosses >= CrossesPerImmigrant)
+        {
+            int remaining = CrossesPerImmigrant;
+            foreach (Town town in game.PlayerFaction.Towns)
+            {
+                if (town == null || town.CrossNum <= 0) continue;
+                int contribution = Mathf.Min(remaining, town.CrossNum);
+                town.CrossNum -= contribution;
+                remaining -= contribution;
+                if (remaining == 0) break;
+            }
+
+            AddWaitingImmigrant((int)LandUnitType.FreeColonists, supportedByCrosses: true);
+        }
+
         if (Random.value < .10f) AddImmigrant();
     }
 
@@ -226,11 +261,18 @@ public partial class EuropeManager : MonoBehaviour
             if (data != null && data.landUnitType != LandUnitType.PlainIndians &&
                 data.landUnitType != LandUnitType.TropicalIndians) candidates.Add(id);
         }
-        int unitId = candidates.Count == 0 ? 0 : candidates[Random.Range(0, candidates.Count)];
-        LandUnit unit = game.GenerateHiddenLandUnit(unitId);
+        int unitId = candidates.Count == 0 ? (int)LandUnitType.FreeColonists : candidates[Random.Range(0, candidates.Count)];
+        return AddWaitingImmigrant(unitId, supportedByCrosses: false);
+    }
+
+    private LandUnit AddWaitingImmigrant(int unitId, bool supportedByCrosses)
+    {
+        LandUnit unit = GameManager.instance.GenerateHiddenLandUnit(unitId);
         landUnitsInEurope.Add(unit);
-        if (UIManager.instance != null && UIManager.instance.InEurope) UIManager.instance.SetupUnitDragInEuropePort();
-        if (DialogManager.instance != null) DialogManager.instance.ShowImmigrantArrival(unit.UnitName);
+        if (UIManager.instance != null && UIManager.instance.InEurope)
+            UIManager.instance.SetupUnitDragInEuropePort();
+        if (DialogManager.instance != null)
+            DialogManager.instance.ShowImmigrantArrival(unit.UnitName, supportedByCrosses);
         return unit;
     }
     public void UpdateEuropePrice(int id, int increment)

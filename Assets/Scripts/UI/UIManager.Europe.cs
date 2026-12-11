@@ -41,6 +41,7 @@ public partial class UIManager
         ClearEuropeIcons(); DisableCargoSet(cargoSlotsEurope); selectedEuropeShip = null;
         if (!show) { europePanel.SetActive(false); return; }
         if (IsTownPanelOpen) ToggleTownPanel(false);
+        ConfigureRecruitment();
         europePanel.SetActive(true);
         europeTitle.text = GameManager.instance.PlayerFaction.Nation + " / Europe / Year " + GameManager.instance.Year;
         SetEuropeStatus("Drag goods to buy or sell. Drag a docked ship to BOUND FOR NEW WORLD to sail.");

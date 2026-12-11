@@ -10,6 +10,7 @@ public class MainMenu : MonoBehaviour
 
     private Button loadButton;
     private TMP_Text loadHint;
+    private MainMenuOptions options;
 
     private void Start()
     {
@@ -17,6 +18,43 @@ public class MainMenu : MonoBehaviour
         loadHint = transform.Find("FramePanel/LoadAvailability")?.GetComponent<TMP_Text>();
         loadButton.onClick.AddListener(LoadSavedGame);
         RefreshLoadButton();
+        ConfigureOptions();
+    }
+
+    private void Update() => options?.HandleInput();
+
+    private void ConfigureOptions()
+    {
+        RectTransform frame = (RectTransform)transform.Find("FramePanel");
+        Button button = frame.Find("MenuPanel/OptionButton").GetComponent<Button>();
+        RectTransform rect = (RectTransform)button.transform;
+        RectTransform loadRect = (RectTransform)loadButton.transform;
+        rect.anchorMin = loadRect.anchorMin;
+        rect.anchorMax = loadRect.anchorMax;
+        rect.pivot = loadRect.pivot;
+        rect.anchoredPosition = new Vector2(-630, -160);
+        rect.sizeDelta = loadRect.sizeDelta;
+        if (button.targetGraphic is Image image && loadButton.targetGraphic is Image source)
+        {
+            image.sprite = source.sprite;
+            image.type = source.type;
+            image.color = source.color;
+        }
+        TMP_Text title = button.GetComponentInChildren<TMP_Text>(true);
+        if (title != null && loadButton.GetComponentInChildren<TMP_Text>() is TMP_Text sample)
+        {
+            title.text = "Options";
+            title.font = sample.font;
+            title.fontSize = sample.fontSize;
+            title.color = sample.color;
+        }
+        ((RectTransform)frame.Find("MenuPanel/NewGameButton")).anchoredPosition = new Vector2(-630, 35);
+        loadRect.anchoredPosition = new Vector2(-630, -47);
+        if (loadHint != null) loadHint.rectTransform.anchoredPosition = new Vector2(-630, -101);
+        ((RectTransform)frame.Find("ExitButton")).anchoredPosition = new Vector2(-630, -241);
+        button.gameObject.SetActive(true);
+        button.interactable = true;
+        options = new MainMenuOptions(transform, frame, button);
     }
 
     private void RefreshLoadButton()

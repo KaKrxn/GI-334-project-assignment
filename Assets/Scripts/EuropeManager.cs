@@ -206,6 +206,16 @@ public partial class EuropeManager : MonoBehaviour
         if (Random.value < .10f) AddImmigrant();
     }
 
+    internal LandUnit TryEnlistLandUnit(int id)
+    {
+        GameManager game = GameManager.instance;
+        if (game == null || !game.PlayerTurn || !game.CheckLandUnitPriceAndMoney(id)) return null;
+        LandUnit unit = game.GenerateHiddenLandUnit(id);
+        landUnitsInEurope.Add(unit);
+        game.PlayerFaction.Money -= game.LandUnitData[id].price;
+        return unit;
+    }
+
     public LandUnit AddImmigrant()
     {
         GameManager game = GameManager.instance;

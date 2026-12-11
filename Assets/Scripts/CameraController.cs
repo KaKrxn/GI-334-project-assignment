@@ -9,6 +9,7 @@ public class CameraController : MonoBehaviour
     private Vector2 moveValue;
 
     [SerializeField] private float moveSpeed;
+    private float panMultiplier;
 
     private InputAction zoomAction;
     private Vector2 zoomValue;
@@ -24,6 +25,7 @@ public class CameraController : MonoBehaviour
     }
     private void Start()
     {
+        panMultiplier = PlayerPreferences.Read().CameraSpeed;
         moveAction = InputSystem.actions.FindAction("Move");
         zoomAction = InputSystem.actions.FindAction("Zoom");
 
@@ -34,7 +36,7 @@ public class CameraController : MonoBehaviour
         moveValue = moveAction.ReadValue<Vector2>();
         Vector3 dir = new Vector3(moveValue.x,moveValue.y , 0f);
 
-        transform.position += dir * moveSpeed * Time.deltaTime;
+        transform.position += dir * (moveSpeed * panMultiplier) * Time.deltaTime;
 
     }
 
@@ -43,8 +45,8 @@ public class CameraController : MonoBehaviour
         zoomValue = zoomAction.ReadValue<Vector2>();
         zoomModifier = zoomValue.y * 0.05f;
 
-        if (Keyboard.current.zKey.isPressed) zoomModifier = -0.005f;
-        if (Keyboard.current.xKey.isPressed) zoomModifier = 0.005f;
+        if (Keyboard.current?.zKey.isPressed == true) zoomModifier = -0.005f;
+        if (Keyboard.current?.xKey.isPressed == true) zoomModifier = 0.005f;
 
         cam.orthographicSize += zoomModifier * zoomSpeed;
         cam.orthographicSize = Mathf.Clamp(cam.orthographicSize, 4f, 10f);

@@ -140,7 +140,8 @@ public static class ColonizationWeek8SmokeTest
         {
             case 0:
                 Require(SceneManager.GetActiveScene().name=="MainMenu" && Object.FindAnyObjectByType<MainMenu>()!=null,"Main menu missing.");
-                Require(!Find("LoadGameButton").GetComponent<UnityEngine.UI.Button>().interactable && !Find("OptionButton").GetComponent<UnityEngine.UI.Button>().interactable,"Unimplemented menus should be disabled.");
+                Require(Find("OptionButton").GetComponent<UnityEngine.UI.Button>().interactable,
+                    "The Options entry point should be enabled.");
                 CheckSize(Find("FramePanel"),710,900); CheckCanvas();
                 ScreenCapture.CaptureScreenshot("Temp/ColonizationWeek8MainMenu.png"); Next(1); break;
             case 1:

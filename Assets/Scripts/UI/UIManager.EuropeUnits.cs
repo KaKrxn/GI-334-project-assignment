@@ -20,7 +20,7 @@ public partial class UIManager
     public LandUnit CurLandUnit { get { return curLandUnit; } }
     public UnitDrag CurUnitIcon { get { return curUnitIcon; } }
     public List<GameObject> WaitingLandUnitsInEuropeIcons { get { return waitingLandUnitsInEuropeIcons; } }
-    public bool UnitMenuOpen { get { return (purchaseShipPanel != null && purchaseShipPanel.activeSelf) || (trainUnitPanel != null && trainUnitPanel.activeSelf) || (orderPanel != null && orderPanel.activeSelf); } }
+    public bool UnitMenuOpen { get { return (recruitPanel != null && recruitPanel.activeSelf) || (purchaseShipPanel != null && purchaseShipPanel.activeSelf) || (trainUnitPanel != null && trainUnitPanel.activeSelf) || (orderPanel != null && orderPanel.activeSelf); } }
     public bool HasWeek13Configuration { get { return purchaseShipPanel != null && trainUnitPanel != null && orderPanel != null && unitOrderBlock != null && europePortUnitParent != null; } }
     private bool CanUseEuropeUnits { get { return InEurope && GameManager.instance.PlayerTurn && !(DialogManager.instance != null && DialogManager.instance.IsOpen); } }
     public void TogglePurchasePanel(bool show) { ShowUnitMenu(purchaseShipPanel, show); }
@@ -36,6 +36,7 @@ public partial class UIManager
     }
     public void CloseUnitMenus()
     {
+        CloseRecruitment();
         if (purchaseShipPanel != null) purchaseShipPanel.SetActive(false);
         if (trainUnitPanel != null) trainUnitPanel.SetActive(false);
         if (orderPanel != null) orderPanel.SetActive(false);
@@ -53,10 +54,9 @@ public partial class UIManager
     }
     public void CreateUnitDragInEuropePort(int id)
     {
-        GameManager game = GameManager.instance;
-        if (!CanUseEuropeUnits || trainUnitPanel == null || !trainUnitPanel.activeSelf || !game.CheckLandUnitPriceAndMoney(id)) { SetEuropeStatus("Not enough gold to train this specialist."); return; }
-        LandUnit unit = game.GenerateHiddenLandUnit(id); EuropeManager.instance.LandUnitsInEurope.Add(unit);
-        game.PlayerFaction.Money -= game.LandUnitData[id].price;
+        if (!CanUseEuropeUnits || trainUnitPanel == null || !trainUnitPanel.activeSelf) return;
+        LandUnit unit = EuropeManager.instance.TryEnlistLandUnit(id);
+        if (unit == null) { SetEuropeStatus("Not enough gold to train this specialist."); return; }
         CloseUnitMenus(); SetupUnitDragInEuropePort(); UpdateMoneyTexts();
         SetEuropeStatus("Trained " + unit.UnitName + ". Right-click a waiting colonist to give orders.");
     }

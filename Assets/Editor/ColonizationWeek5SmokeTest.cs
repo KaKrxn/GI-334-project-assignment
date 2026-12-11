@@ -307,7 +307,7 @@ public static class ColonizationWeek5SmokeTest
         origin = ship.CurHex;
         Require(manager.CurUnit == ship && pioneer.ToolsNum == 100, "Player explorer start incorrect.");
         Hex untouched = manager.AllHexes[0, 0];
-        Require(!Overlay(untouched, "fogSprite") && !Overlay(untouched, "darkSprite"), "Week 5 Native preview should hide default fog.");
+        Require(Overlay(untouched, "fogSprite") && Overlay(untouched, "darkSprite"), "A new campaign must cover unexplored tiles.");
         foreach (Hex hex in manager.AllHexes)
             foreach (Hex adjacent in HexCalculator.GetHexAround(manager.AllHexes, hex))
                 Require(HexCalculator.GetHexAround(manager.AllHexes, adjacent).Contains(hex), "Hex neighbor reciprocity regressed.");

@@ -110,7 +110,7 @@ public partial class GameManager : MonoBehaviour
                     GenerateAllBiomes(x, y, hex, hexPos);
                 }
 
-                //Debug.Log($"{x}:{y}");
+                hex.HideAsUnexplored();
                 allHexes[x, y] = hex;
             }
         }
@@ -321,18 +321,25 @@ public partial class GameManager : MonoBehaviour
         return center != null && target != null && HexCalculator.GetHexAround(allHexes, center).Contains(target);
     }
 
+    private static bool GrantsVision(Unit unit) =>
+        unit != null && !unit.IsDead && !unit.IsMoving && unit.CurHex != null &&
+        unit.UnitStatus != UnitStatus.OnBoard && unit.UnitStatus != UnitStatus.Hidden &&
+        (unit is not LandUnit land || land.TransportShip == null);
+
     public void ClearDarkFogAroundUnit(Unit unit)
     {
-        if (unit.CurHex == null) return;
-        unit.CurHex.DiscoverHex();
-        foreach (Hex hex in HexCalculator.GetHexAround(allHexes, unit.CurHex)) hex.DiscoverHex();
+        if (!GrantsVision(unit)) return;
+        foreach (Hex hex in HexCalculator.GetHexesWithinRange(allHexes, unit.CurHex, unit.VisualRange))
+            hex.DiscoverHex();
     }
 
-    public void LeaveSeenFogAroundUnit(Unit unit)
+    internal void RefreshFogAfterDeparture(Unit unit, Hex origin)
     {
-        if (unit.CurHex == null) return;
-        unit.CurHex.SeenHex();
-        foreach (Hex hex in HexCalculator.GetHexAround(allHexes, unit.CurHex)) hex.SeenHex();
+        foreach (Hex hex in HexCalculator.GetHexesWithinRange(allHexes, origin, unit.VisualRange))
+            if (hex.Visible) hex.SeenHex();
+
+        // Other observers may still cover part of the departing unit's range.
+        ClearDarkFogAroundEveryUnit(unit.Faction);
     }
 
     public void ClearDarkFogAroundEveryUnit(Faction fact)

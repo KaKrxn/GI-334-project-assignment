@@ -114,6 +114,13 @@ public class Hex : MonoBehaviour, IPointerClickHandler
     private void ToggleFog(bool show) { fogSprite.gameObject.SetActive(show); }
     private void ToggleDark(bool show) { darkSprite.gameObject.SetActive(show); }
 
+    internal void HideAsUnexplored()
+    {
+        ToggleFog(true);
+        ToggleDark(true);
+        visible = false;
+    }
+
     public void DiscoverHex()
     {
         ToggleFog(false);

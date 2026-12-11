@@ -90,6 +90,7 @@ public partial class GameManager
     public void SetupDeadUnit(Unit deadUnit)
     {
         if (deadUnit == null || deadUnit.IsDead) return;
+        Hex departure = deadUnit.Faction == playerFaction && GrantsVision(deadUnit) ? deadUnit.CurHex : null;
         if (deadUnit is NavalUnit ship)
         {
             foreach (LandUnit passenger in new List<LandUnit>(ship.Passengers))
@@ -97,6 +98,7 @@ public partial class GameManager
             ship.Passengers.Clear(); ship.CargoList.Clear();
         }
         RemoveDeadUnit(deadUnit);
+        if (departure != null) RefreshFogAfterDeparture(deadUnit, departure);
     }
     private void RemoveDeadUnit(Unit unit)
     {

@@ -121,7 +121,7 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         isMoving = true;
         if (faction == gameMgr.PlayerFaction)
         {
-            gameMgr.LeaveSeenFogAroundUnit(this);
+            gameMgr.RefreshFogAfterDeparture(this, curHex);
             gameMgr.RevealRemainingLandUnit(this);
         }
     }
@@ -145,7 +145,6 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         targetHex = null; // Clear the field, not the parameter in the manual's snippet.
         if (faction == gameMgr.PlayerFaction)
         {
-            gameMgr.ClearDarkFogAroundEveryUnit(faction);
             ToggleBorder(gameMgr.CurUnit == this, Color.green);
             Unit selected = gameMgr.CurUnit;
             gameMgr.HideOtherLandUnits(selected != null && selected.CurHex == curHex ? selected : this);
@@ -166,6 +165,7 @@ public class Unit : MonoBehaviour, IPointerClickHandler
         {
             movePoint -= targetHex.MoveCost;
             StayOnHex(targetHex);
+            if (faction == gameMgr.PlayerFaction) gameMgr.ClearDarkFogAroundUnit(this);
         }
     }
 

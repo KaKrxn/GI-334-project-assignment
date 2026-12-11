@@ -67,14 +67,15 @@ public partial class EuropeManager : MonoBehaviour
         {
             GameManager manager = GameManager.instance;
             if (UIManager.instance != null) UIManager.instance.CheckActiveUIPanel();
-            manager.LeaveSeenFogAroundUnit(ship);
-            ship.CurHex.UnitsInHex.Remove(ship); ship.CurHex = null; ship.ToggleBorder(false, Color.green);
+            Hex departure = ship.CurHex;
+            departure.UnitsInHex.Remove(ship); ship.CurHex = null; ship.ToggleBorder(false, Color.green);
             foreach (LandUnit passenger in ship.Passengers)
             {
                 if (passenger.CurHex != null) passenger.CurHex.UnitsInHex.Remove(passenger);
                 passenger.CurHex = null; passenger.gameObject.SetActive(false);
             }
             ship.gameObject.SetActive(false); shipsToEurope.Add(new ShipInTransit(ship, EUROPE_DISTANCE));
+            manager.RefreshFogAfterDeparture(ship, departure);
             if (manager.CurUnit == ship || (manager.CurUnit is LandUnit land && land.TransportShip == ship)) manager.CurUnit = null;
             manager.SelectPlayerFirstUnit();
         }

@@ -31,6 +31,9 @@ public static class ColonizationSaveVerification
     private static int initialYear;
     private static LandUnit departingUnit, remainingUnit, hiddenWorker, waitingUnit;
     private static Hex departureTile, arrivalTile;
+    private static LandUnit scout, normalObserver;
+    private static Hex scoutStart, scoutFirstStop, scoutSecondStop, normalStop;
+    private static Hex scoutOnlyOld, commonSight, scoutFirstReveal, scoutSecondReveal, beyondScout, normalOldSight;
 
     [Serializable] private sealed class SaveEnvelope
     {
@@ -246,7 +249,32 @@ public static class ColonizationSaveVerification
             case 18:
                 if (SceneManager.GetActiveScene().name != "Map01" || game == null || game.PlayerFaction == null) return;
                 Require(game.GameTurn == 8 && game.Year == initialYear + 1, "The advanced calendar was not restored.");
-                File.WriteAllText(Result, "PASSED: F5 and Main Menu round-trip, town and Europe, exact map fog, version-one save compatibility, damaged-primary recovery, year advance and reload, and stacked units after movement.");
+                BeginScoutTest(game);
+                step++;
+                return;
+            case 19:
+                if (scout.IsMoving) return;
+                Require(scout.CurHex == scoutFirstStop && FogState(scoutFirstReveal) == 4 &&
+                    FogState(scoutSecondReveal) == 3 && FogState(scoutOnlyOld) == 1 && FogState(commonSight) == 4,
+                    "Scout did not reveal its second ring, preserve shared sight, or leave explored fog at its old position.");
+                game.HandleMapOrder(scoutSecondStop);
+                Require(scout.IsMoving, "The Scout could not start a second real move.");
+                step++;
+                return;
+            case 20:
+                if (scout.IsMoving) return;
+                Require(scout.CurHex == scoutSecondStop && FogState(scoutSecondReveal) == 4 && FogState(beyondScout) == 3,
+                    "Scout did not reveal exactly two rings on the second move.");
+                game.SelectPlayerUnit(normalObserver);
+                game.HandleMapOrder(normalStop);
+                Require(normalObserver.IsMoving, "The range-one unit could not start moving.");
+                step++;
+                return;
+            case 21:
+                if (normalObserver.IsMoving) return;
+                Require(normalObserver.CurHex == normalStop && FogState(normalOldSight) == 1 &&
+                    FogState(commonSight) == 4, "Range-one movement revealed too far or lost adjacent vision.");
+                File.WriteAllText(Result, "PASSED: Scout reveals two rings on consecutive animated map moves, retains overlap, leaves explored fog, and keeps range-one units unchanged. Save/load, legacy compatibility, backup recovery, year, and unit stack regressions also passed.");
                 Finish();
                 return;
         }
@@ -274,7 +302,7 @@ public static class ColonizationSaveVerification
         dark.SeenHex();
         dark.transform.Find("HexDark").gameObject.SetActive(true);
         Hex darkOnly = game.AllHexes[25, 27];
-        darkOnly.transform.Find("HexDark").gameObject.SetActive(true);
+        darkOnly.transform.Find("HexFog").gameObject.SetActive(false);
         fogStates = game.AllHexes.Cast<Hex>().Select(FogState).ToArray();
         Hex center = game.AllHexes.Cast<Hex>().First(hex => !hex.HasTown && hex.HexType != HexType.Ocean &&
             hex.HexType != HexType.Mountains && HexCalculator.GetHexAround(game.AllHexes, hex).Exists(adjacent => !adjacent.HasTown));
@@ -361,6 +389,55 @@ public static class ColonizationSaveVerification
             "An accepted departure did not reveal exactly the first available land unit.");
         game.Endturn();
         Require(game.PlayerTurn && game.Year == initialYear, "A blocked End Turn advanced the year.");
+    }
+
+    private static void BeginScoutTest(GameManager game)
+    {
+        Hex[,] hexes = game.AllHexes;
+        int scoutMoves = game.LandUnitData[(int)LandUnitType.SeasonedScouts].movePointMax;
+        int normalMoves = game.LandUnitData[(int)LandUnitType.FreeColonists].movePointMax;
+
+        scoutStart = hexes.Cast<Hex>().First(hex =>
+        {
+            if (hex.X < 6 || hex.X > 30 || hex.Y < 3 || hex.Y >= GameManager.HEIGHT - 3) return false;
+            for (int offset = -2; offset <= 2; offset++)
+            {
+                Hex tile = hexes[hex.X + offset, hex.Y];
+                if (tile.HexType == HexType.Ocean || tile.UnitsInHex.Count != 0 ||
+                    HexCalculator.GetHexAround(hexes, tile).Any(neighbor => neighbor.UnitsInHex.Count != 0)) return false;
+            }
+            return hexes[hex.X + 1, hex.Y].MoveCost + hexes[hex.X + 2, hex.Y].MoveCost <= scoutMoves &&
+                hexes[hex.X - 1, hex.Y].MoveCost <= normalMoves;
+        });
+
+        int x = scoutStart.X, y = scoutStart.Y;
+        scoutFirstStop = hexes[x + 1, y];
+        scoutSecondStop = hexes[x + 2, y];
+        normalStop = hexes[x - 1, y];
+        scoutFirstReveal = hexes[x + 3, y];
+        scoutSecondReveal = hexes[x + 4, y];
+        beyondScout = hexes[x + 5, y];
+        commonSight = hexes[x - 2, y];
+        normalOldSight = hexes[x - 3, y];
+        scoutOnlyOld = hexes[x - 1, y + 2];
+
+        scout = game.GenerateHiddenLandUnit((int)LandUnitType.SeasonedScouts);
+        scout.SetupPosition(scoutStart);
+        scout.UnitStatus = UnitStatus.None;
+        normalObserver = game.GenerateHiddenLandUnit((int)LandUnitType.FreeColonists);
+        normalObserver.SetupPosition(commonSight);
+        normalObserver.UnitStatus = UnitStatus.None;
+        normalObserver.gameObject.SetActive(true);
+        Require(scout.VisualRange == 2 && normalObserver.VisualRange == 1, "Unit vision data differs from the manual.");
+
+        game.ClearDarkFogAroundUnit(scout);
+        game.ClearDarkFogAroundUnit(normalObserver);
+        Require(FogState(scoutOnlyOld) == 4 && FogState(commonSight) == 4 && FogState(normalOldSight) == 4 &&
+            FogState(scoutFirstReveal) == 3 && FogState(scoutSecondReveal) == 3 && FogState(beyondScout) == 3,
+            "The initial Scout and normal-unit coverage is wrong.");
+        game.SelectPlayerUnit(scout);
+        game.HandleMapOrder(scoutFirstStop);
+        Require(scout.IsMoving, "The Scout could not start a real map move.");
     }
 
     private static void CheckCampaign(GameManager game, int money, bool legacyFog = false)

@@ -60,6 +60,28 @@ public static class HexCalculator
         return result;
     }
 
+    public static IEnumerable<Hex> GetHexesWithinRange(Hex[,] hexes, Hex center, int range)
+    {
+        if (center == null) yield break;
+
+        var visited = new HashSet<Hex> { center };
+        var frontier = new Queue<(Hex Hex, int Distance)>();
+        frontier.Enqueue((center, 0));
+        while (frontier.Count > 0)
+        {
+            var (hex, distance) = frontier.Dequeue();
+            yield return hex;
+            if (distance >= range) continue;
+
+            for (int i = 0; i < 6; i++)
+            {
+                Hex neighbor = FindHexByDir(hex, (HexDirection)i, hexes);
+                if (neighbor != null && visited.Add(neighbor))
+                    frontier.Enqueue((neighbor, distance + 1));
+            }
+        }
+    }
+
     public static bool CheckIfHexAroundHasTown(Hex[,] hexes, Hex center)
     {
         foreach (Hex hex in GetHexAround(hexes, center))

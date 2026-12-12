@@ -16,13 +16,23 @@ internal sealed class NationProfileView
         Image background = root.gameObject.AddComponent<Image>();
         background.color = new Color32(36, 26, 23, 255);
         background.raycastTarget = false;
+        var portraitPosition = new Vector2(156, 159);
+        var portraitSize = new Vector2(214, 264);
+        MenuControls.Paint(Box(root, "ArchiveFrame", portraitPosition, new Vector2(236, 286)),
+            new Color32(181, 134, 75, 255), false);
+        MenuControls.Paint(Box(root, "ArchiveMat", portraitPosition, new Vector2(232, 282)),
+            new Color32(61, 38, 25, 255), false);
+
+        Material portraitTone = Resources.Load<Material>("NationArchivePortrait");
         expeditionArtwork = portrait;
         portrait.rectTransform.SetParent(root, false);
-        Place(portrait.rectTransform, new Vector2(156, 159), new Vector2(232, 282));
+        Place(portrait.rectTransform, portraitPosition, portraitSize);
         portrait.preserveAspect = true;
-        archivePortrait = Box(root, "ArchivePortrait", new Vector2(156, 159), new Vector2(232, 282)).gameObject.AddComponent<Image>();
+        portrait.material = portraitTone;
+        archivePortrait = Box(root, "ArchivePortrait", portraitPosition, portraitSize).gameObject.AddComponent<Image>();
         archivePortrait.preserveAspect = true;
         archivePortrait.raycastTarget = false;
+        archivePortrait.material = portraitTone;
         portraitCaption = Text(root, "PortraitCaption", new Vector2(156, 3), new Vector2(235, 26), 15, Gold);
         portraitCaption.alignment = TextAlignmentOptions.Center;
 

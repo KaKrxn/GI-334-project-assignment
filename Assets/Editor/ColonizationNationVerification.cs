@@ -171,7 +171,19 @@ public static class ColonizationNationVerification
                 Require(GameManager.instance.PlayerFaction.Nation == Nation.Portugal && GameManager.instance.PlayerFaction.Money == Gold[nation] - 17,
                     "Load changed the selected nation or granted the starting bonus twice.");
                 CheckRoster(GameManager.instance);
-                File.WriteAllText(Result, "PASSED: all five live nation profiles, intro sequences, national bonuses, special units and their save/load identities. Company Pioneer landed and founded; Atlantic Caravel sailed and revealed two rings.");
+                CheckProfessionArt(GameManager.instance);
+                captureFrame = Time.frameCount + 4;
+                step = 7;
+                return;
+            case 7:
+                if (Time.frameCount < captureFrame) return;
+                ScreenCapture.CaptureScreenshot("Temp/ProfessionArt-Map.png");
+                captureFrame = Time.frameCount + 4;
+                step = 8;
+                return;
+            case 8:
+                if (Time.frameCount < captureFrame) return;
+                File.WriteAllText(Result, "PASSED: all five live nation profiles use the common framed portrait treatment. Four distinct profession sprites spawned on the live map. Intro sequences, national bonuses, special units and save/load identities also passed.");
                 Finish();
                 return;
         }
@@ -187,6 +199,14 @@ public static class ColonizationNationVerification
             view.Find("Bonuses").GetComponent<TMP_Text>().text.Contains($"+{Gold[nation] - 1000} starting gold") &&
             view.Find("UnitIcon").GetComponent<Image>().sprite != null &&
             view.Find("ArchivePortrait").GetComponent<Image>().sprite != null, "The displayed nation, leader, bonus, or unit preview did not update.");
+        Image archive = view.Find("ArchivePortrait").GetComponent<Image>();
+        Image frame = view.Find("ArchiveFrame").GetComponent<Image>();
+        Material tone = Resources.Load<Material>("NationArchivePortrait");
+        Require(archive.isActiveAndEnabled && archive.preserveAspect && tone != null && tone.shader.isSupported &&
+            archive.material == tone && frame.isActiveAndEnabled &&
+            frame.rectTransform.sizeDelta.x > archive.rectTransform.sizeDelta.x &&
+            frame.rectTransform.sizeDelta.y > archive.rectTransform.sizeDelta.y,
+            $"The shared historical portrait treatment did not render for {Nations[nation]}.");
         foreach (TMP_Text text in view.GetComponentsInChildren<TMP_Text>())
         {
             text.ForceMeshUpdate();
@@ -286,6 +306,37 @@ public static class ColonizationNationVerification
         Require(!coastalSight.Visible, "Portugal voyage test requires an unseen tile.");
         game.HandleMapOrder(next);
         Require(scoutShip.IsMoving, "Atlantic Caravel could not start a map order.");
+    }
+
+    private static void CheckProfessionArt(GameManager game)
+    {
+        LandUnitType[] roles = { LandUnitType.Farmers, LandUnitType.Ranchers, LandUnitType.OreMiners, LandUnitType.SilverMiners };
+        string[] files = { "07_Farmer.png", "Rancher.png", "11_Ore_Miner.png", "Silver_Miner.png" };
+        Hex center = game.AllHexes.Cast<Hex>().First(tile => tile.X > 6 && tile.X < 25 && tile.Y > 6 && tile.Y < 54 &&
+            Enumerable.Range(-1, roles.Length).All(offset =>
+            {
+                Hex spot = game.AllHexes[tile.X + offset, tile.Y];
+                return spot.HexType != HexType.Ocean && spot.HexType != HexType.Mountains &&
+                    !spot.HasTown && spot.UnitsInHex.Count == 0;
+            }));
+        var sprites = new Sprite[roles.Length];
+        for (int i = 0; i < roles.Length; i++)
+        {
+            Hex spot = game.AllHexes[center.X + i - 1, center.Y];
+            LandUnit unit = game.GenerateHiddenLandUnit((int)roles[i]);
+            unit.SetupPosition(spot);
+            unit.UnitStatus = UnitStatus.None;
+            unit.gameObject.SetActive(true);
+            unit.ShowHideSprite(true);
+            sprites[i] = unit.UnitSprite.sprite;
+            Require(unit.LandUnitType == roles[i] && sprites[i] != null &&
+                Path.GetFileName(AssetDatabase.GetAssetPath(sprites[i])) == files[i],
+                $"{roles[i]} spawned with the wrong artwork.");
+            foreach (Hex tile in HexCalculator.GetHexesWithinRange(game.AllHexes, spot, 2)) tile.DiscoverHex();
+        }
+        Require(sprites.Distinct().Count() == roles.Length, "The four professions share a sprite.");
+        CameraController.instance.MoveCamera((center.Pos + game.AllHexes[center.X + 1, center.Y].Pos) * .5f);
+        Camera.main.orthographicSize = 4f;
     }
 
     private static void NextNation()

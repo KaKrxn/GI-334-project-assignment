@@ -138,7 +138,7 @@ public partial class EuropeManager : MonoBehaviour
         int accepted = quantity - ship.AddCargo(hold, new Cargo(offered.ProductID, quantity));
         player.Money -= accepted * stock.AskPrice;
         UIManager.instance.UpdateMoneyTexts();
-        UIManager.instance.SetEuropeStatus(accepted > 0 ? "Bought " + accepted + " " + GameManager.instance.ProductData[offered.ProductID].productName + "." : "This hold cannot accept that cargo.");
+        UIManager.instance.SetEuropeStatus(accepted > 0 ? "Bought " + accepted + " " + GameManager.instance.ProductData[offered.ProductID].DisplayName + "." : "This hold cannot accept that cargo.");
         return accepted;
     }
     public void CheckIfPassengerInEuropeReadyToBoardShip(NavalUnit ship)
@@ -192,7 +192,7 @@ public partial class EuropeManager : MonoBehaviour
         if (arrivingCargo.TryGetValue(drag.Ship, out var broughtFromMap) && drag.HoldId >= 0 &&
             drag.HoldId < drag.Ship.CargoList.Count && broughtFromMap.Remove(drag.Ship.CargoList[drag.HoldId]) &&
             DialogManager.instance != null) DialogManager.instance.ShowFirstExportSale();
-        string product = game.ProductData[cargo.ProductID].productName;
+        string product = game.ProductData[cargo.ProductID].DisplayName;
         UIManager.instance.SetEuropeStatus($"Sold {quantity} {product} for {gross}g · Tax {tax}g · Received {net}g");
         UIManager.instance.UpdateMoneyTexts();
         RefreshMarketPrice(cargo.ProductID);
@@ -204,7 +204,7 @@ public partial class EuropeManager : MonoBehaviour
     {
         EUStock stock = europeStocks[id];
         if (!stock.RepriceForStock(NormalStock)) return null;
-        string product = GameManager.instance.ProductData[id].productName;
+        string product = GameManager.instance.ProductData[id].DisplayName;
         return $"{product}: {stock.BidPrice}/{stock.AskPrice}";
     }
 

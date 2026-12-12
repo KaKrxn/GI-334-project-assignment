@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 internal sealed class NationProfileView
 {
-    private static readonly Color Gold = new Color32(241, 204, 133, 255);
-    private static readonly Color Cream = new Color32(246, 232, 204, 255);
+    private static readonly Color Gold = MenuControls.Gold;
+    private static readonly Color Cream = MenuControls.Cream;
     private readonly TMP_Text nationName, leader, history, bonuses, unitName, unitDetails;
     private readonly Image unitIcon, archivePortrait, expeditionArtwork;
     private readonly TMP_Text portraitCaption;
@@ -14,7 +14,8 @@ internal sealed class NationProfileView
     {
         RectTransform root = Box(panel, "NationProfile", Vector2.zero, panel.rect.size);
         Image background = root.gameObject.AddComponent<Image>();
-        background.color = new Color32(36, 26, 23, 255);
+        background.color = MenuControls.Ink;
+        MenuControls.Frame(background, Gold);
         background.raycastTarget = false;
         var portraitPosition = new Vector2(156, 159);
         var portraitSize = new Vector2(214, 264);
@@ -36,7 +37,8 @@ internal sealed class NationProfileView
         portraitCaption = Text(root, "PortraitCaption", new Vector2(156, 3), new Vector2(235, 26), 15, Gold);
         portraitCaption.alignment = TextAlignmentOptions.Center;
 
-        nationName = Text(root, "NationName", new Vector2(0, 355), new Vector2(538, 62), 46, Gold);
+        nationName = Text(root, "NationName", new Vector2(0, 355), new Vector2(538, 62), 48, Gold);
+        nationName.fontStyle = FontStyles.Bold;
         Rule(root, 314);
         leader = Text(root, "LeaderName", new Vector2(-118, 249), new Vector2(304, 76), 28, Cream);
         history = Text(root, "History", new Vector2(-118, 122), new Vector2(304, 170), 23, Cream);

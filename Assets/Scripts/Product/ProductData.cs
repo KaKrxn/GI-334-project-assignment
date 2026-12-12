@@ -8,4 +8,11 @@ public class ProductData : ScriptableObject
     public Sprite[] icons;
     public int startBid;
     public int startAsk;
+
+    public string DisplayName => productName switch
+    {
+        "IronOres" => "Iron Ore",
+        "TradeGoods" => "Trade Goods",
+        _ => productName
+    };
 }

@@ -45,6 +45,14 @@ public partial class DialogManager : MonoBehaviour
     private void Show(Dialog dialog, bool preserveEurope = false)
     {
         if (!preserveEurope) UIManager.instance.CheckActiveUIPanel();
+        if (dialog.transform.Find("AdvisorHeading")?.GetComponent<TMPro.TMP_Text>() is TMPro.TMP_Text heading)
+        {
+            MenuControls.Fit(heading, 36, 48, MenuControls.Gold);
+            dialog.NotiText.color = MenuControls.Cream;
+            MenuControls.StyleButton(dialog.YesButton, primary: true);
+            MenuControls.StyleButton(dialog.NoButton);
+            MenuControls.StyleButton(dialog.OkayButton, primary: true);
+        }
         activeDialog = dialog;
         modalBlock.SetActive(true); modalBlock.transform.SetAsLastSibling(); dialog.transform.parent.SetAsLastSibling();
         dialog.gameObject.SetActive(true); dialog.transform.SetAsLastSibling();

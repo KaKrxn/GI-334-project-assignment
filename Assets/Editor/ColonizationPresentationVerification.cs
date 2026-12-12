@@ -139,15 +139,25 @@ public static class ColonizationPresentationVerification
                 Require(ui.InEurope && ui.StockSlotsEurope.Length == 16 && ui.StockSlotsEurope.All(slot => slot.Image.sprite != null),
                     "The European market lost one or more live stock slots.");
                 Require(ui.StockSlotsEurope.All(slot => slot.GetComponent<Image>().color.b > slot.GetComponent<Image>().color.r &&
-                    slot.StockText.fontSizeMax == 26 && slot.transform.Find("ProductName").GetComponent<TMP_Text>().alignment ==
+                    slot.StockText.fontSizeMax == 31 && slot.transform.Find("ProductName").GetComponent<TMP_Text>().alignment ==
                     TextAlignmentOptions.Center), "The market slot style did not survive the scene reload.");
                 CheckSprite(ui.EuropePanel.transform.Find("Background").GetComponent<Image>(), "Harbor_16x9");
+                CheckMarketPrices(ui, game);
                 if (!Capture("06_EuropeanHarbor")) return;
+                var ore = ui.StockSlotsEurope[6];
+                ExecuteEvents.Execute(ore.gameObject, new PointerEventData(EventSystem.current), ExecuteEvents.pointerEnterHandler);
+                step++;
+                return;
+            case 8:
+                if (!Capture("06_MarketQuote")) return;
                 ui.ToggleEuropePanel(false);
                 ui.ToggleEuropePanel(true);
+                Require(ui.EuropePanel.transform.Find("MarketPriceBar/MarketQuote").GetComponent<TMP_Text>().text.Contains("Sell / Buy"),
+                    "A hovered quote remained after reopening the port.");
                 NavalUnit tradeOnly = game.GenerateHiddenShip(1);
                 tradeOnly.AddCargo(0, new Cargo(1, 2));
                 europe.ShipsInEurope.Add(tradeOnly);
+                Buy(ui, game, tradeOnly);
                 Sell(ui, tradeOnly);
                 dialogs.PresentTurnNotices();
                 Require(!dialogs.IsOpen || dialogs.ActiveDialog.name != "FirstSalePanel", "A sale without an overseas voyage triggered the story.");
@@ -156,7 +166,7 @@ public static class ColonizationPresentationVerification
                 BuildFirstTown(game);
                 step++;
                 return;
-            case 8:
+            case 9:
                 Require(dialogs.IsOpen && dialogs.ActiveDialog.name == "FirstColonyPanel", "First completed city did not open the splash.");
                 CheckSprite(dialogs.ActiveDialog.GetComponent<Image>(), "06_First_Colony");
                 if (!Capture("07_FirstColony")) return;
@@ -169,7 +179,7 @@ public static class ColonizationPresentationVerification
                 Require(dialogs.IsEuropeQuestion, "The return voyage did not use the live naval dialog.");
                 step++;
                 return;
-            case 9:
+            case 10:
                 if (!Capture("08_NavalDialog")) return;
                 dialogs.ActiveDialog.YesButton.onClick.Invoke();
                 for (int turn = 0; turn < EuropeManager.EUROPE_DISTANCE; turn++)
@@ -183,7 +193,7 @@ public static class ColonizationPresentationVerification
                 dialogs.PresentTurnNotices();
                 step++;
                 return;
-            case 10:
+            case 11:
                 Require(ui.InEurope && dialogs.IsOpen && dialogs.ActiveDialog.name == "FirstSalePanel",
                     "The first sale from a returning ship did not open its splash.");
                 CheckSprite(dialogs.ActiveDialog.GetComponent<Image>(), "07_First_European_Sale");
@@ -194,10 +204,35 @@ public static class ColonizationPresentationVerification
                 dialogs.PresentTurnNotices();
                 Require(!dialogs.IsOpen || dialogs.ActiveDialog.name != "FirstSalePanel", "First Sale repeated.");
                 File.WriteAllText(Result, "PASSED\nLive Main Menu title and Start button; all three intro steps; preserved nation selection. " +
-                    "Seven advisor portrait/plate bindings; 16 live market icons; visual Naval prompt. " +
+                    "Seven advisor portrait/plate bindings; 16 market icons, names and live buy/sell quotes; visual Naval prompt. " +
                     "First actual settlement and first sale from a returning ship each opened the assigned splash once. A local resale did not trigger the scene.");
                 Finish();
                 return;
+        }
+    }
+
+    private static void CheckMarketPrices(UIManager ui, GameManager game)
+    {
+        var pointer = new PointerEventData(EventSystem.current);
+        var quote = ui.EuropePanel.transform.Find("MarketPriceBar/MarketQuote").GetComponent<TMP_Text>();
+        Require(quote.text.Contains("Sell / Buy"), "The market quote legend is missing.");
+        foreach (StockSlot slot in ui.StockSlotsEurope)
+        {
+            int id = slot.ProductId;
+            EUStock stock = EuropeManager.instance.EuropeStocks[id];
+            string name = game.ProductData[id].DisplayName;
+            TMP_Text label = slot.transform.Find("ProductName").GetComponent<TMP_Text>();
+            label.ForceMeshUpdate();
+            slot.StockText.ForceMeshUpdate();
+            Require(label.text == name && slot.StockText.text == $"{stock.BidPrice}/{stock.AskPrice}" &&
+                label.textBounds.size.x <= label.rectTransform.rect.width + 1 &&
+                slot.StockText.textBounds.size.x <= slot.StockText.rectTransform.rect.width + 1,
+                "The rail did not display current prices for " + name);
+            ExecuteEvents.Execute(slot.gameObject, pointer, ExecuteEvents.pointerEnterHandler);
+            Require(quote.text.Contains(name) && quote.text.Contains($"Sell for {stock.BidPrice}g") &&
+                quote.text.Contains($"Buy for {stock.AskPrice}g"), "Missing quote for " + name);
+            ExecuteEvents.Execute(slot.gameObject, pointer, ExecuteEvents.pointerExitHandler);
+            Require(quote.text.Contains("Sell / Buy"), "The price legend did not return.");
         }
     }
 
@@ -215,6 +250,22 @@ public static class ColonizationPresentationVerification
         Require(pioneer.UnitStatus == UnitStatus.Building, "Could not start the first settlement.");
         game.CheckUnitBuildingSettlement(game.PlayerFaction, pioneer);
         Require(site.HasTown, "Founding did not create the town.");
+    }
+
+    private static void Buy(UIManager ui, GameManager game, NavalUnit ship)
+    {
+        ui.SelectShipInEurope(ship);
+        StockSlot slot = ui.StockSlotsEurope[6];
+        StockDrag drag = slot.StockDrag;
+        int price = EuropeManager.instance.EuropeStocks[slot.ProductId].AskPrice;
+        int quantity = Math.Min(100, slot.Quantity);
+        int gold = game.PlayerFaction.Money;
+        var pointer = new PointerEventData(EventSystem.current) { pointerDrag = drag.gameObject };
+        drag.OnBeginDrag(pointer);
+        Require(drag.IsDragging, "Market stock stopped responding to drag.");
+        ui.CargoSlotsEurope[1].OnDrop(pointer);
+        Require(ship.CargoList[1].Quantity == quantity && game.PlayerFaction.Money == gold - quantity * price,
+            "The market stock was not bought at the displayed buy price.");
     }
 
     private static void Sell(UIManager ui, NavalUnit ship)

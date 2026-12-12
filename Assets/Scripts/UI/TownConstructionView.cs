@@ -6,8 +6,8 @@ using UnityEngine.UI;
 
 internal sealed class TownConstructionView
 {
-    private static readonly Color ButtonColor = new Color32(99, 69, 46, 255);
-    private static readonly Color SelectedColor = new Color32(103, 115, 82, 255);
+    private static readonly Color ButtonColor = MenuControls.Teal;
+    private static readonly Color SelectedColor = new Color32(61, 93, 91, 255);
     private readonly Button entry, confirm;
     private readonly Button[] projects = new Button[TownBuildings.Names.Length];
     private readonly TMP_Text[] projectLabels = new TMP_Text[TownBuildings.Names.Length];

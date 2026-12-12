@@ -1,5 +1,6 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 public partial class UIManager
 {
@@ -8,6 +9,21 @@ public partial class UIManager
     public BuildingSlot[] BuildingSlots => buildingSlots;
     public TMP_Text SpecialProduction => specialProduction;
     private TownConstructionView constructionView;
+
+    private void ApplyTownTheme()
+    {
+        if (townTitle != null) townTitle.color = MenuControls.Gold;
+        if (specialProduction != null) specialProduction.color = MenuControls.Cream;
+        if (townPanel != null)
+        {
+            if (moneyText != null && moneyText.transform.IsChildOf(townPanel.transform)) moneyText.color = MenuControls.Gold;
+            foreach (Button button in townPanel.GetComponentsInChildren<Button>(true))
+            {
+                if (button.name == "ProductionGuideButton" || button.name == "ExitButton")
+                    MenuControls.StyleButton(button);
+            }
+        }
+    }
 
     private bool CanUseConstruction()
     {
@@ -37,7 +53,8 @@ public partial class UIManager
         constructionView ??= new TownConstructionView(townPanel, transform, CanUseConstruction, RefreshTownYield);
         constructionView.Refresh(town);
         town.PreviewBuildingTurn();
-        foreach (BuildingSlot slot in buildingSlots) slot.Refresh(town);
+        ProductData[] products = GameManager.instance.ProductData;
+        foreach (BuildingSlot slot in buildingSlots) slot.Refresh(town, products);
         specialProduction.text =
             $"Hammers   {town.Hammers}   (+{town.ProjectedOutput(TownBuilding.Carpenter)}/turn)\n" +
             $"Crosses       {town.CrossNum}   (+{town.ProjectedOutput(TownBuilding.Church)}/turn)" +

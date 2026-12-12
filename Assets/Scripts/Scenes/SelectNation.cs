@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class SelectNation : MonoBehaviour
 {
@@ -40,13 +41,25 @@ public class SelectNation : MonoBehaviour
         if (leaderImage != null && leaderImage.transform.parent is RectTransform panel)
             profile = new NationProfileView(panel, leaderImage);
         var listBackground = transform.Find("FramePanel/ChooseNationPanel/Scroll View")?.GetComponent<UnityEngine.UI.Image>();
-        if (listBackground != null) listBackground.color = new Color32(42, 30, 25, 255);
+        if (listBackground != null) listBackground.color = MenuControls.Ink;
+        Transform actions = transform.Find("DownPanel");
+        if (actions != null)
+            foreach (Button button in actions.GetComponentsInChildren<Button>(true))
+                MenuControls.StyleButton(button, primary: button.name == "StartGameButton");
+        if (HasIntroConfiguration)
+            foreach (GameObject introPanel in panels)
+                MenuControls.StyleButton(introPanel.transform.Find("Button")?.GetComponent<Button>(), primary: true);
         if (nationToggles != null)
             for (int i = 0; i < nationToggles.Length; i++)
             {
+                Toggle toggle = nationToggles[i];
+                if (toggle == null) continue;
+                toggle.toggleTransition = Toggle.ToggleTransition.None;
+                if (toggle.graphic != null) toggle.graphic.color = MenuControls.Gold;
                 Expedition expedition = EuropeanExpeditions.For((Nation)i);
-                var label = nationToggles[i]?.transform.Find("NationText(TMP)")?.GetComponent<TMPro.TMP_Text>();
-                if (expedition != null && label != null) label.text = expedition.displayName;
+                var label = toggle.transform.Find("NationText(TMP)")?.GetComponent<TMPro.TMP_Text>();
+                if (expedition == null || label == null) continue;
+                label.text = expedition.displayName;
             }
         int selected = Settings.playerNationId;
         SelectEuropeNation(selected >= 0 && selected < Settings.EuropeanNationCount ? selected : 0);
@@ -64,7 +77,16 @@ public class SelectNation : MonoBehaviour
         // NationCard forwards only true; synchronize without recursive callbacks.
         if (nationToggles != null)
             for (int n = 0; n < nationToggles.Length; n++)
-                if (nationToggles[n] != null) nationToggles[n].SetIsOnWithoutNotify(n == i);
+            {
+                Toggle toggle = nationToggles[n];
+                if (toggle == null) continue;
+                bool current = n == i;
+                toggle.SetIsOnWithoutNotify(current);
+                var label = toggle.transform.Find("NationText(TMP)")?.GetComponent<TMPro.TMP_Text>();
+                if (label == null) continue;
+                label.color = current ? MenuControls.Gold : MenuControls.Cream;
+                label.fontStyle = current ? TMPro.FontStyles.Bold : TMPro.FontStyles.Normal;
+            }
     }
 
     public void StartGame() { if (!HasIntroConfiguration || IntroStep == 2) SceneManager.LoadScene(nextScene); }

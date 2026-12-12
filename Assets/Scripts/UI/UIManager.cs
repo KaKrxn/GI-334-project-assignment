@@ -56,7 +56,12 @@ public partial class UIManager : MonoBehaviour
     public ShipInPort CurrentShipInPort { get { return currentShipInPort; } }
     public bool HasStockConfiguration { get { return stockSlots != null && stockSlots.Length == 16 && stockDragPrefab != null && cargoSlots != null && cargoSlots.Length == 6; } }
 
-    private void Awake() { instance = this; }
+    private void Awake()
+    {
+        instance = this;
+        ApplyTownTheme();
+        ApplyEuropeTheme();
+    }
     private void OnDestroy() { if (instance == this) instance = null; }
     private void Update()
     {

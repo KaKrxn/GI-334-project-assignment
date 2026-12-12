@@ -2,7 +2,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-public class StockSlot : MonoBehaviour, IDropHandler
+public class StockSlot : MonoBehaviour, IDropHandler, IPointerEnterHandler, IPointerExitHandler
 {
     [SerializeField] private Town town;
     [SerializeField] private int productId;
@@ -11,6 +11,7 @@ public class StockSlot : MonoBehaviour, IDropHandler
     [SerializeField] private UnityEngine.UI.Image image;
     [SerializeField] private StockDrag stockDrag;
     [SerializeField] private bool inEurope;
+    private TMP_Text productLabel;
     public bool InEurope { get { return inEurope; } }
     public Town Town { get { return town; } }
     public int ProductId { get { return productId; } }
@@ -28,7 +29,10 @@ public class StockSlot : MonoBehaviour, IDropHandler
     public void StockInitEurope(int id)
     {
         if (stockDrag != null) stockDrag.CancelDrag();
-        town = null; productId = id; inEurope = true; image.sprite = GameManager.instance.ProductData[id].icons[0];
+        ProductData product = GameManager.instance.ProductData[id];
+        town = null; productId = id; inEurope = true; image.sprite = product.icons[0];
+        productLabel ??= transform.Find("ProductName")?.GetComponent<TMP_Text>();
+        if (productLabel != null) productLabel.text = product.DisplayName;
         InitDrag();
     }
     private void InitDrag()
@@ -54,7 +58,21 @@ public class StockSlot : MonoBehaviour, IDropHandler
         else if (town != null) town.Warehouse[productId] += amount;
         UpdateStockText();
     }
-    private void OnDisable() { if (stockDrag != null) stockDrag.CancelDrag(); }
+    public void OnPointerEnter(PointerEventData eventData)
+    {
+        if (inEurope && UIManager.instance?.InEurope == true) UIManager.instance.SetMarketHover(this);
+    }
+
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        if (inEurope) UIManager.instance?.ClearMarketHover(this);
+    }
+
+    private void OnDisable()
+    {
+        if (inEurope) UIManager.instance?.ClearMarketHover(this);
+        if (stockDrag != null) stockDrag.CancelDrag();
+    }
     public void ToggleRayCastStockDrag(bool flag) { if (stockDrag != null) stockDrag.Image.raycastTarget = flag; }
     public void OnDrop(PointerEventData data)
     {

@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -64,6 +65,15 @@ public static class ColonizationTownBuildingsVerification
             GameManager game = GameManager.instance;
             if (game == null || game.Factions == null || game.AllHexes == null || !game.PlayerTurn) return;
             Verify(game);
+            Canvas.ForceUpdateCanvases();
+            foreach (BuildingSlot card in UIManager.instance.BuildingSlots)
+                foreach (string label in new[] { "Name", "Recipe", "Output" })
+                {
+                    var line = card.transform.Find(label).GetComponent<TMP_Text>();
+                    line.ForceMeshUpdate();
+                    Require(!line.isTextOverflowing && line.textBounds.size.x <= line.rectTransform.rect.width + 1 &&
+                        line.textBounds.size.y <= line.rectTransform.rect.height + 1, $"{card.Building} {label} does not fit.");
+                }
             ScreenCapture.CaptureScreenshot("Temp/TownBuildings_PlayMode.png");
             screenshotFrame = Time.frameCount + 5;
         }
@@ -106,8 +116,25 @@ public static class ColonizationTownBuildingsVerification
         town.Warehouse[7] = 206; // Existing towns may already exceed the new capacity.
         game.SetupCurrentTown(town);
 
+        BuildingSlot blacksmith = ui.BuildingSlots[(int)TownBuilding.Blacksmith];
+        TMP_Text recipe = blacksmith.transform.Find("Recipe").GetComponent<TMP_Text>();
+        TMP_Text output = blacksmith.transform.Find("Output").GetComponent<TMP_Text>();
+        Require(recipe.text == "Iron Ore → Tools" && output.text.Contains("Assign"), "The staffed building recipe or vacant state is unclear.");
+        Require(blacksmith.transform.Find("InputIcon").GetComponent<Image>().sprite == game.ProductData[6].icons[0] &&
+            blacksmith.transform.Find("OutputIcon").GetComponent<Image>().sprite == game.ProductData[14].icons[0],
+            "Blacksmith recipe icons do not match its actual input and output.");
+        Color emptySocket = blacksmith.WorkerParent.GetComponent<Image>().color;
+
         for (int i = 0; i < jobs.Length; i++)
             MoveIcon(workers[i], ui.BuildingSlots[(int)jobs[i].Building]);
+        Require(output.text.Contains("+2 Tools") && output.text.Contains("per turn") &&
+            blacksmith.WorkerParent.GetComponent<Image>().color != emptySocket,
+            "The assigned specialist and projected output were not reflected on the card.");
+        town.Warehouse[6] = 0;
+        ui.RefreshTownYield();
+        Require(output.text.Contains("Needs") && output.text.Contains("Iron Ore"), "The card did not identify a missing ingredient.");
+        town.Warehouse[6] = 10;
+        ui.RefreshTownYield();
         MoveIcon(teacher, ui.BuildingSlots[(int)TownBuilding.Schoolhouse]);
         MoveIcon(spare, ui.BuildingSlots[(int)TownBuilding.Blacksmith]);
         MoveIcon(spare, ui.BuildingSlots[(int)TownBuilding.Dock]);

@@ -6,6 +6,7 @@ public partial class Town
     [SerializeField] private int hammers;
     [SerializeField] private LandUnit[] buildingWorkers = new LandUnit[TownBuildings.Count];
     private readonly int[] production = new int[TownBuildings.Count];
+    private readonly bool[] productionMissingInput = new bool[TownBuildings.Count];
     private LandUnit trainingStudent;
     private LandUnit trainingTeacher;
     private int trainingTurns;
@@ -59,6 +60,7 @@ public partial class Town
     });
     public int RoomForProduct(int id) => Mathf.Max(0, CapacityForProduct(id) - warehouse[id]);
     public int ProjectedOutput(TownBuilding building) => production[(int)building];
+    internal bool IsMissingProductionInput(TownBuilding building) => productionMissingInput[(int)building];
     public void PreviewBuildingTurn() => CalculateBuildingTurn(false);
 
     private void CompleteBuildingTurn()
@@ -77,6 +79,7 @@ public partial class Town
         {
             LandUnit worker = BuildingWorker(building);
             int amount = 0;
+            bool missingInput = false;
             if (worker != null && (building != TownBuilding.Dock || IsCoastal))
             {
                 var (input, output) = TownBuildings.Recipe(building);
@@ -86,13 +89,18 @@ public partial class Town
                 amount += BuildingLevel(building) - 1;
                 if (building == TownBuilding.TownHall) amount += BuildingLevel(TownBuilding.PrintingPress);
                 amount += faction.Expedition?.BonusFor(output) ?? 0;
-                if (input >= 0) amount = Mathf.Min(amount, available[input]);
+                if (input >= 0)
+                {
+                    missingInput = available[input] == 0;
+                    amount = Mathf.Min(amount, available[input]);
+                }
                 if (output < available.Length)
                     amount = Mathf.Min(amount, Mathf.Max(0, CapacityForProduct(output) - available[output]));
                 if (input >= 0) available[input] -= amount;
                 if (output < available.Length) available[output] += amount;
             }
             production[(int)building] = amount;
+            productionMissingInput[(int)building] = missingInput;
         }
         ProjectedFoodChange = available[0] - warehouse[0];
         if (!commit) return;

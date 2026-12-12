@@ -100,7 +100,7 @@ public static class ColonizationNationVerification
                 if (captureFrame > 0)
                 {
                     CheckProfile(selection);
-                    if (nation == 1 || nation == 3)
+                    if (nation == 0 || nation == 1 || nation == 3)
                     {
                         ScreenCapture.CaptureScreenshot($"Temp/NationSelection-{Nations[nation]}.png");
                         captureFrame = -(Time.frameCount + 2);
@@ -134,6 +134,8 @@ public static class ColonizationNationVerification
                 }
                 else
                 {
+                    if (nation == 3 && !CaptureMapUnit(game.PlayerFaction.Units.Single(unit => unit.IsExpeditionUnit), "DutchFluyt"))
+                        return;
                     CheckProduction(game);
                     NextNation();
                 }
@@ -142,6 +144,7 @@ public static class ColonizationNationVerification
                 if (pioneer.IsMoving) return;
                 if (DialogManager.instance.IsOpen) { DialogManager.instance.AcknowledgeActive(); return; }
                 Require(pioneer.CurHex == landing && pioneer.TransportShip == null, "The Company Pioneer could not disembark.");
+                if (!CaptureMapUnit(pioneer, "CompanyPioneer")) return;
                 pioneer.BuildSettlement();
                 Require(pioneer.UnitStatus == UnitStatus.Building && pioneer.ToolsNum == 100, "The Company Pioneer could not spend tools to found a town.");
                 GameManager.instance.CheckUnitBuildingSettlement(GameManager.instance.PlayerFaction, pioneer);
@@ -183,7 +186,7 @@ public static class ColonizationNationVerification
                 return;
             case 8:
                 if (Time.frameCount < captureFrame) return;
-                File.WriteAllText(Result, "PASSED: all five live nation profiles use the common framed portrait treatment. Four distinct profession sprites spawned on the live map. Intro sequences, national bonuses, special units and save/load identities also passed.");
+                File.WriteAllText(Result, "PASSED: all five live nation profiles use the common framed portrait treatment. Four distinct profession sprites spawned on the live map. Company Pioneer and Dutch Fluyt used unique sprites in the profile and on the map. Intro sequences, national bonuses, special units and save/load identities also passed.");
                 Finish();
                 return;
         }
@@ -199,6 +202,7 @@ public static class ColonizationNationVerification
             view.Find("Bonuses").GetComponent<TMP_Text>().text.Contains($"+{Gold[nation] - 1000} starting gold") &&
             view.Find("UnitIcon").GetComponent<Image>().sprite != null &&
             view.Find("ArchivePortrait").GetComponent<Image>().sprite != null, "The displayed nation, leader, bonus, or unit preview did not update.");
+        CheckExpeditionArt(nation, view.Find("UnitIcon").GetComponent<Image>().sprite);
         Image archive = view.Find("ArchivePortrait").GetComponent<Image>();
         Image frame = view.Find("ArchiveFrame").GetComponent<Image>();
         Material tone = Resources.Load<Material>("NationArchivePortrait");
@@ -222,12 +226,46 @@ public static class ColonizationNationVerification
             Require(faction.Units.Count(unit => unit.IsExpeditionUnit) == 1, "Expected one special unit for " + Nations[i]);
             Unit special = faction.Units.Single(unit => unit.IsExpeditionUnit);
             Require(special.UnitName == Units[i] && special.UnitSprite.sprite != null, "Missing variant or artwork for " + Nations[i]);
+            CheckExpeditionArt(i, special.UnitSprite.sprite);
+            if (i == 0) Require(special.UnitSprite.sprite != game.LandUnitData[(int)LandUnitType.HardyPioneers].unitIcon,
+                "Company Pioneer is sharing the Hardy Pioneer sprite.");
+            if (i == 3) Require(special.UnitSprite.sprite != game.NavalUnitData[(int)NavalUnitType.Merchantman].shipIcon,
+                "Dutch Fluyt is sharing the Merchantman sprite.");
             if (i == 0) Require(special is LandUnit english && english.MovePointMax == 4 && english.ToolsNum == 120, "Company Pioneer stats are incorrect.");
             if (i == 1) Require(special is LandUnit french && french.LandUnitType == LandUnitType.FurTrappers && french.MovePointMax == 4, "Coureur des Bois is not a playable fur specialist.");
             if (i == 2) Require(special is LandUnit spanish && spanish.Strength == 6 && spanish.HasMusket, "Expedition Veteran stats are incorrect.");
             if (i == 3) Require(special is NavalUnit dutch && dutch.CargoHoldNum == 6, "Dutch Fluyt did not get its cargo capacity.");
             if (i == 4) Require(special is NavalUnit portuguese && portuguese.MovePointMax == 6 && portuguese.VisualRange == 2, "Atlantic Caravel stats are incorrect.");
         }
+    }
+
+    private static void CheckExpeditionArt(int index, Sprite sprite)
+    {
+        string expected = index switch
+        {
+            0 => "Company_Pioneer.png",
+            3 => "Dutch_Fluyt.png",
+            _ => null
+        };
+        if (expected != null)
+            Require(Path.GetFileName(AssetDatabase.GetAssetPath(sprite)) == expected,
+                $"{Units[index]} is missing its dedicated sprite.");
+    }
+
+    private static bool CaptureMapUnit(Unit unit, string name)
+    {
+        if (captureFrame == 0)
+        {
+            Require(unit.CurHex != null && unit.UnitSprite.enabled && unit.UnitSprite.gameObject.activeInHierarchy, $"{name} is not visible on the map.");
+            CameraController.instance.MoveCamera(unit.CurHex.Pos);
+            Camera.main.orthographicSize = 4f;
+            ScreenCapture.CaptureScreenshot($"Temp/ExpeditionArt-{name}-Map.png");
+            captureFrame = Time.frameCount + 4;
+            return false;
+        }
+        if (Time.frameCount < captureFrame) return false;
+        captureFrame = 0;
+        return true;
     }
 
     private static void CheckProduction(GameManager game)

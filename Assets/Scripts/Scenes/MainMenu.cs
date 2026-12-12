@@ -19,6 +19,12 @@ public class MainMenu : MonoBehaviour
         loadButton.onClick.AddListener(LoadSavedGame);
         RefreshLoadButton();
         ConfigureOptions();
+        Transform frame = transform.Find("FramePanel");
+        MenuControls.StyleButton(frame.Find("MenuPanel/NewGameButton").GetComponent<Button>(), primary: true);
+        MenuControls.StyleButton(loadButton);
+        MenuControls.StyleButton(frame.Find("MenuPanel/OptionButton").GetComponent<Button>());
+        MenuControls.StyleButton(frame.Find("ExitButton").GetComponent<Button>());
+        if (loadHint != null) MenuControls.Fit(loadHint, 16, 20, MenuControls.Cream);
     }
 
     private void Update() => options?.HandleInput();
@@ -34,19 +40,14 @@ public class MainMenu : MonoBehaviour
         rect.pivot = loadRect.pivot;
         rect.anchoredPosition = new Vector2(-630, -160);
         rect.sizeDelta = loadRect.sizeDelta;
-        if (button.targetGraphic is Image image && loadButton.targetGraphic is Image source)
-        {
-            image.sprite = source.sprite;
-            image.type = source.type;
-            image.color = source.color;
-        }
         TMP_Text title = button.GetComponentInChildren<TMP_Text>(true);
         if (title != null && loadButton.GetComponentInChildren<TMP_Text>() is TMP_Text sample)
         {
             title.text = "Options";
             title.font = sample.font;
             title.fontSize = sample.fontSize;
-            title.color = sample.color;
+            title.fontStyle = sample.fontStyle;
+            title.characterSpacing = sample.characterSpacing;
         }
         ((RectTransform)frame.Find("MenuPanel/NewGameButton")).anchoredPosition = new Vector2(-630, 35);
         loadRect.anchoredPosition = new Vector2(-630, -47);

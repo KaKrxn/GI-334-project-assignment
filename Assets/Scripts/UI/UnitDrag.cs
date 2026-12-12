@@ -70,7 +70,13 @@ public class UnitDrag : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDrag
         if (UIManager.instance != null) UIManager.instance.RefreshTownYield();
     }
     public void WorkAtNewTerrainSlot(TerrainSlot slot) { terrainSlot = slot; }
-    public void WorkAtBuilding(BuildingSlot slot) { buildingSlot = slot; }
+    public void WorkAtBuilding(BuildingSlot slot)
+    {
+        buildingSlot = slot;
+        var rect = (RectTransform)transform;
+        // The outside-town layout drives its children from the top-left corner.
+        rect.anchorMin = rect.anchorMax = new Vector2(.5f, .5f);
+    }
     public void OnPointerClick(PointerEventData eventData)
     {
         if (eventData.button == PointerEventData.InputButton.Right && terrainSlot != null && UIManager.instance != null && UIManager.instance.CanAssign(this))

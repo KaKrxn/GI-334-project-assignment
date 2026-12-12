@@ -44,7 +44,7 @@ internal sealed class MainMenuOptions
         MenuControls.Label(panel, "DisplayHint", "Display mode applies in the standalone game.", new Vector2(0, -109),
             new Vector2(620, 36), 20, TextAlignmentOptions.Center);
         MenuControls.Button(panel, "CancelButton", "Cancel", new Vector2(-123, -181), new Vector2(193, 54), Close);
-        MenuControls.Button(panel, "ApplyButton", "Apply", new Vector2(123, -181), new Vector2(193, 54), Apply);
+        MenuControls.Button(panel, "ApplyButton", "Apply", new Vector2(123, -181), new Vector2(193, 54), Apply, primary: true);
         overlay.SetActive(false);
         opener.onClick.AddListener(Open);
     }

@@ -20,6 +20,7 @@ public static class ColonizationGeneratedTerrainSmokeTest
         if (File.Exists("Temp/GeneratedTerrainTest.request") && !File.Exists("Temp/GeneratedTerrain.request") && !File.Exists("Temp/ColonizationEditorRefresh.request") && !EditorApplication.isPlayingOrWillChangePlaymode && !EditorApplication.isCompiling && !EditorApplication.isUpdating)
         {
             File.Delete("Temp/GeneratedTerrainTest.request");
+            Directory.CreateDirectory(Path.GetDirectoryName(Result));
             if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != "Assets/Scenes/Map01.unity") { File.WriteAllText(Result,"FAILED: Map01 must be open"); return; }
             SessionState.SetBool(Key, true); SessionState.SetBool(Key+".Background", Application.runInBackground); Application.runInBackground = true;
             File.WriteAllText(Result,"RUNNING\n"); EditorApplication.isPlaying = true;

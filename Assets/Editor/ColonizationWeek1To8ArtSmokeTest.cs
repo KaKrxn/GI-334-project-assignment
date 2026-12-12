@@ -18,7 +18,9 @@ public static class ColonizationWeek1To8ArtSmokeTest
     {
         if(File.Exists("Temp/Week1To8ArtTest.request")&&!File.Exists(ColonizationWeek1To8ArtSetup.Request)&&!File.Exists("Temp/ColonizationEditorRefresh.request")&&!EditorApplication.isPlayingOrWillChangePlaymode&&!EditorApplication.isCompiling&&!EditorApplication.isUpdating)
         {
-            File.Delete("Temp/Week1To8ArtTest.request");SessionState.SetBool(Key,true);SessionState.SetBool(Key+".Background",Application.runInBackground);Application.runInBackground=true;File.WriteAllText(Dir+"PlayMode.result.txt","RUNNING\n");EditorApplication.isPlaying=true;
+            File.Delete("Temp/Week1To8ArtTest.request");
+            Directory.CreateDirectory(Dir);
+            SessionState.SetBool(Key,true);SessionState.SetBool(Key+".Background",Application.runInBackground);Application.runInBackground=true;File.WriteAllText(Dir+"PlayMode.result.txt","RUNNING\n");EditorApplication.isPlaying=true;
         }
         if(!SessionState.GetBool(Key,false)||!EditorApplication.isPlaying||EditorApplication.isPaused||EditorApplication.timeSinceStartup-since<5)return;
         try
